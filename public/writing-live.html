@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live IELTS Writing · Eagles Team</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="Eagles-front.css"><script src="/site-nav-hint.js"></script><link rel="stylesheet" href="site-nav.css">
+  <link rel="stylesheet" href="writing-exam.css"><link rel="stylesheet" href="writing-live.css">
+  <script src="site-copy.js" defer></script><script src="site-i18n.js" defer></script>
+</head>
+<body class="writing-exam-page live-writing-page">
+  <header class="site-header"><a class="site-brand" href="Eagles-homepage.html"><span class="site-mark" aria-hidden="true">E</span>Eagles-Community</a>
+    <button class="site-toggle" type="button" aria-controls="mainNav" aria-expanded="false" aria-label="Open menu">☰</button>
+    <nav class="site-nav" id="mainNav" aria-label="Main navigation"><a href="Eagles-homepage.html">Home</a><a href="Eagles.courses.html">Courses</a><a href="Eagles-teachers.html">Teachers</a><a href="Eagles-about.html">About</a><a href="Eagles-contacts.html">Contacts</a><a href="practice.html" aria-current="location">Practice</a><a href="join.html">Join Us</a></nav>
+  </header>
+  <main class="writing-shell">
+    <a href="practice.html" class="writing-back" data-lw="back">← Back to Practice</a>
+    <section class="writing-hero"><div><p class="writing-eyebrow">EAGLES TEAM · LIVE WRITING</p><h1 data-lw="title">Live IELTS Writing</h1>
+      <p data-lw="intro">Join your class using a PIN. Task 1 and Task 2 share a 60-minute timer; your work is submitted for administrator review.</p></div>
+      <div class="writing-hero-timer" id="liveWritingTimerWrap"><small data-lw="time">TIME LEFT</small><strong id="liveWritingTimer">60:00</strong></div>
+    </section>
+    <p id="liveWritingMessage" class="writing-notice" role="status" aria-live="polite">Verifying your account…</p>
+    <section id="liveWritingHome" class="live-writing-lobby" hidden>
+      <div class="live-writing-panel"><h2 data-lw="joinTitle">Join a classroom</h2><p data-lw="joinDesc">Ask your teacher for the six-digit room PIN.</p>
+        <form id="liveWritingJoinForm"><label for="liveWritingPin" data-lw="roomPin">Room PIN</label>
+          <div class="live-writing-form-row"><input id="liveWritingPin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" placeholder="000000" required><button class="writing-primary" type="submit" data-lw="joinButton">Join room</button></div>
+        </form></div>
+      <div class="live-writing-panel" id="liveWritingHostPanel" hidden><h2 data-lw="hostTitle">Host Live Writing</h2><p data-lw="hostDesc">Start a shared IELTS Writing practice for your students. The room opens with one PIN.</p>
+        <button type="button" class="writing-primary" id="liveWritingCreate" data-lw="createButton">Create classroom</button></div>
+    </section>
+    <section id="liveWritingRoom" class="live-writing-lobby" hidden>
+      <div class="live-writing-panel"><div class="live-writing-overview"><div><p class="writing-eyebrow">CLASSROOM</p><h2 id="liveWritingRoomStatus">Waiting</h2><p id="liveWritingRoomHint">Share the PIN and prepare to begin.</p></div><div class="live-writing-pin"><small>ROOM PIN</small><strong id="liveWritingRoomPin">—</strong></div></div>
+        <div class="live-writing-roster"><strong id="liveWritingCount">0 participants</strong><ul id="liveWritingRoster"></ul></div>
+        <div class="live-writing-actions"><button type="button" class="writing-primary" id="liveWritingStart" data-lw="startButton" hidden>Start 60-minute exam</button>
+          <button type="button" class="writing-secondary" id="liveWritingClose" data-lw="closeButton" hidden>Close waiting room</button>
+          <button type="button" class="writing-secondary" id="liveWritingLeave" data-lw="leaveButton">Back to lobby</button></div>
+      </div>
+    </section>
+    <div id="liveWritingWorkspace" hidden>
+      <div class="writing-toolbar"><span id="liveWritingSaveStatus" role="status">Drafts save automatically.</span>
+        <button id="liveWritingSubmit" type="button" class="writing-secondary" data-lw="submitButton">Submit my answers</button></div>
+      <section class="writing-task"><div class="writing-task-head"><div><p class="writing-eyebrow">TASK 1</p><h2>Academic Writing — Task 1</h2></div><span class="writing-word-guide">Suggested minimum: 150 words</span></div>
+        <div class="writing-task-grid"><div class="writing-prompt"><p id="liveWritingTask1"></p><img id="liveWritingTask1Image" alt="Task 1 chart" hidden><p id="liveWritingImageMissing" hidden>Illustration unavailable. Contact the organizer.</p></div>
+          <label class="writing-answer">Your Task 1 answer<textarea id="liveWritingAnswer1" maxlength="20000" rows="13" placeholder="Write your Task 1 response…"></textarea><span><output id="liveWritingWords1">0</output> words</span></label></div></section>
+      <section class="writing-task"><div class="writing-task-head"><div><p class="writing-eyebrow">TASK 2</p><h2>Academic Writing — Task 2</h2></div><span class="writing-word-guide">Suggested minimum: 250 words</span></div>
+        <div class="writing-task-grid"><div class="writing-prompt"><p id="liveWritingTask2"></p></div><label class="writing-answer">Your Task 2 essay<textarea id="liveWritingAnswer2" maxlength="20000" rows="16" placeholder="Write your Task 2 essay…"></textarea><span><output id="liveWritingWords2">0</output> words</span></label></div></section>
+    </div>
+  </main>
+  <script src="account-session.js" defer></script><script src="writing-live.js" defer></script><script src="site-nav.js" defer></script>
+</body>
+</html>

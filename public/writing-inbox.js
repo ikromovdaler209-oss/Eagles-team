@@ -28,6 +28,7 @@
       const meta = create("div", "writing-inbox-meta");
       for (const value of [record.studentEmail || "No email", record.groupName || "No group",
         new Date(record.submittedAtMs).toLocaleString(), record.submissionReason === "expired" ? "Auto-submitted" : "Submitted early",
+        record.mode === "live" ? `Live Writing · PIN ${record.liveRoomPin || "—"}` : "Individual Writing",
         record.status === "reviewed" ? "Reviewed" : "Pending review"]) {
         meta.append(create("span", "", value));
       }

@@ -216,11 +216,12 @@ app.use("/api/me", checkOrigin, rateLimit({ windowMs: 15 * 60 * 1000, limit: 800
 // Account rate limiting must not also count live polling requests. Express
 // middleware mounted at /api otherwise matches every /api/live-sessions URL.
 app.use("/api", checkOrigin, rateLimit({ windowMs: 15 * 60 * 1000, limit: 120,
-    skip: req => /^\/(?:live-sessions|quizzes|quiz-results|reading|speaking|writing)(?:\/|$)/.test(req.path) ||
+    skip: req => /^\/(?:live-sessions|live-writing|quizzes|quiz-results|reading|speaking|writing)(?:\/|$)/.test(req.path) ||
       (req.method === "GET" && req.path === "/me")
 }), require("./account-routes"));
 app.use("/api/reading", checkOrigin, require("./reading-routes"));
 app.use("/api/speaking", checkOrigin, require("./speaking-routes"));
+app.use("/api/live-writing", express.json({limit:"100kb"}), checkOrigin, require("./live-writing-routes"));
 app.use("/api/writing", checkOrigin, rateLimit({ windowMs: 15 * 60 * 1000, limit: 60000 }), require("./writing-routes"));
 app.use("/api/quizzes", checkOrigin, rateLimit({ windowMs: 15 * 60 * 1000, limit: 120 }), require("./quiz-routes"));
 // Lobby status uses periodic reads; keep its limiter separate from account API.

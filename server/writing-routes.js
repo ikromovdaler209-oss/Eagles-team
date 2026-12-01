@@ -137,9 +137,9 @@ router.get("/mine", studentOnly, async (req, res, next) => {
     const rows = await submissions.where("uid", "==", req.user.uid).limit(100).get();
     const items = rows.docs.map(doc => {
       const {id, task1Prompt, task2Prompt, task1Words, task2Words, submittedAtMs,
-        status, review, submissionReason} = doc.data();
+        status, review, submissionReason, mode, liveRoomPin} = doc.data();
       return {id, task1Prompt, task2Prompt, task1Words, task2Words,
-        submittedAtMs, status, review: review || null, submissionReason};
+        submittedAtMs, status, review: review || null, submissionReason, mode:mode || "individual",liveRoomPin};
     }).sort((a,b)=>b.submittedAtMs - a.submittedAtMs);
     res.json({submissions: items});
   } catch (error) {next(error);}
@@ -148,14 +148,16 @@ router.get("/admin/submissions", adminOnly, async (_req, res, next) => {
   try {
     // Catch up after Render has been asleep; the periodic sweep works while it is awake.
     await sweepDue();
+    try {await require("./live-writing-routes")._test.sweepExpired();}
+    catch (error) {console.warn("[writing] live archive pending", error.code || error.message);}
     const rows = await submissions.orderBy("submittedAtMs", "desc").limit(100).get();
     res.json({submissions: rows.docs.map(doc => {
       const {id, studentName, studentEmail, groupName, task1Prompt, task1Image,
         task2Prompt, task1Text, task2Text, task1Words, task2Words, submittedAtMs,
-        status, review, submissionReason} = doc.data();
+        status, review, submissionReason, mode, liveRoomPin} = doc.data();
       return {id, studentName, studentEmail, groupName, task1Prompt, task1Image,
         task2Prompt, task1Text, task2Text, task1Words, task2Words, submittedAtMs,
-        status, review: review || null, submissionReason};
+        status, review: review || null, submissionReason, mode:mode || "individual",liveRoomPin};
     })});
   } catch (error) {next(error);}
 });
