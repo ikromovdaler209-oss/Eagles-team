@@ -25,7 +25,7 @@ for (const href of ['reading.html','listening.html','Writing.html','speaking.htm
 }
 assert.equal((practice.match(/class="card skill-card"/g) || []).length, 4);
 assert.match(practice, /Preview mode/);
-assert.match(practice, /Recording preview/);
+assert.match(practice, /Question practice/);
 assert.match(dashboard, /href="listening\.html"/);
 assert.match(dashboard, /Listening is currently a preview/);
 assert.doesNotMatch(dashboard, /Listening practice will be available later/);
@@ -44,7 +44,7 @@ const sandbox = { window: {} };
 vm.runInNewContext(file('site-copy.js'), sandbox);
 for (const key of [
   'Explore practice areas', 'IELTS practice areas', 'Available', 'Preview mode',
-  'Recording preview', 'Start practice', 'View preview', 'Open Live Lobby',
+  'Question practice', 'Start practice', 'View preview', 'Open Live Lobby',
   'Live Quiz & test tools', 'Listening is currently a preview; audio and scoring are coming later.'
 ]) {
   assert.ok(sandbox.window.eaglesCopy[key]?.[0], `Missing Russian: ${key}`);

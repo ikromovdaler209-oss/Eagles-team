@@ -1,0 +1,22 @@
+.writing-admin-page .writing-inbox-shell{max-width:1170px}
+.writing-admin-back{color:#fff;font-weight:700;text-decoration:none;font-size:13px}
+.writing-inbox-head{display:flex;gap:24px;align-items:center;justify-content:space-between}
+.writing-inbox-head h1{margin:4px 0 10px}
+.writing-inbox-head button{white-space:nowrap}
+.writing-inbox-card{background:#fff;border:1px solid #e0e5ec;border-radius:16px;padding:23px;margin-top:17px;min-width:0}
+.writing-inbox-card h2{font:700 18px Poppins,sans-serif;margin:0 0 9px;overflow-wrap:anywhere}
+.writing-inbox-meta{display:flex;gap:8px;flex-wrap:wrap;color:#576375;font-size:12px;margin-bottom:16px}
+.writing-inbox-meta span{background:#f4f5f8;padding:5px 9px;border-radius:8px}
+.writing-inbox-essay{border-top:1px solid #e5e8ee;padding:16px 0}
+.writing-inbox-essay h3{font:700 15px Poppins,sans-serif;margin:0 0 5px}
+.writing-inbox-essay p{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0;color:#303b4c}
+.writing-inbox-essay .writing-prompt-text{font-size:13px;color:#5b6777}
+.writing-inbox-essay img{display:block;width:100%;max-width:550px;max-height:300px;object-fit:contain;margin:10px 0}
+.writing-inbox-essay .writing-student-text{background:#f7f8fb;border-radius:10px;padding:15px;max-height:320px;overflow:auto;white-space:pre-wrap}
+.writing-inbox-review{border-top:1px solid #e5e8ee;padding-top:14px}
+.writing-inbox-review label{display:block;font-weight:700}
+.writing-inbox-review textarea{display:block;width:100%;min-height:110px;padding:12px;border-radius:10px;border:1px solid #ccd2dd;font:14px Inter,sans-serif;resize:vertical}
+.writing-inbox-review button{margin-top:10px}
+.writing-inbox-tag{font-weight:700;color:#9a1c32}
+.writing-admin-page :is(a,button,textarea):focus-visible{outline:3px solid #c9253c;outline-offset:3px}
+@media(max-width:650px){.writing-inbox-head{flex-wrap:wrap}.writing-inbox-head button{width:100%}.writing-inbox-card{padding:15px}.writing-inbox-meta{flex-direction:column;align-items:flex-start}.writing-admin-page .writing-inbox-shell{padding:20px 15px}}

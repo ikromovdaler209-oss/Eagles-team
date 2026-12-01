@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IELTS Writing Reviews · Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="account.css"><link rel="stylesheet" href="writing-inbox.css">
+</head>
+<body class="writing-admin-page">
+  <header class="simple-header"><a class="brand" href="Eagles-homepage.html"><span class="brand-mark">E</span>Eagles-Community</a><a href="admin.html" class="writing-admin-back">← Admin Page</a></header>
+  <main class="panel wide writing-inbox-shell">
+    <div class="writing-inbox-head"><div><p class="eyebrow">ADMIN · IELTS WRITING</p><h1>Writing submissions</h1>
+      <p class="muted">Responses are transferred here when a 60-minute exam expires or a student submits early.</p></div>
+      <button id="writingInboxRefresh" type="button">Refresh</button></div>
+    <p id="writingInboxState" role="status">Verifying administrator access…</p>
+    <section id="writingInbox" hidden aria-label="Submitted Writing essays"></section>
+  </main>
+  <script src="account-session.js" defer></script><script src="writing-inbox.js" defer></script>
+</body>
+</html>

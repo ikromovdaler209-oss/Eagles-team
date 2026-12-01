@@ -1,56 +1,62 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<script src="site-copy.js" defer></script>
-<script src="site-i18n.js" defer></script>
-<script src="practice-copy.js" defer></script>
-
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Writing</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="Eagles-front.css">
-<script src="/site-nav-hint.js"></script><link rel="stylesheet" href="site-nav.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IELTS Writing · Eagles Team</title>
+  <meta name="description" content="IELTS Writing Task 1 and Task 2 timed exam at Eagles Team.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="Eagles-front.css">
+  <link rel="stylesheet" href="writing-exam.css">
+  <script src="site-copy.js" defer></script>
+  <script src="site-i18n.js" defer></script>
+  <script src="practice-copy.js" defer></script>
+  <script src="/site-nav-hint.js"></script>
+  <link rel="stylesheet" href="site-nav.css">
 </head>
-<body id="body2">
-<header class="site-header">
+<body class="writing-exam-page">
+  <header class="site-header">
     <a class="site-brand" href="Eagles-homepage.html"><span class="site-mark" aria-hidden="true">E</span>Eagles-Community</a>
     <button class="site-toggle" type="button" aria-controls="mainNav" aria-expanded="false" aria-label="Open menu">☰</button>
     <nav id="mainNav" class="site-nav" aria-label="Main navigation">
-        <a href="Eagles-homepage.html">Home</a>
-        <a href="Eagles.courses.html">Courses</a>
-        <a href="Eagles-teachers.html">Teachers</a>
-        <a href="Eagles-about.html">About</a>
-        <a href="Eagles-contacts.html">Contacts</a>
-        <a href="practice.html" aria-current="location">Practice</a>
-        <a href="join.html">Join Us</a>
+      <a href="Eagles-homepage.html">Home</a><a href="Eagles.courses.html">Courses</a><a href="Eagles-teachers.html">Teachers</a>
+      <a href="Eagles-about.html">About</a><a href="Eagles-contacts.html">Contacts</a><a href="practice.html" aria-current="location">Practice</a><a href="join.html">Join Us</a>
     </nav>
-</header>
-    <div class="speaking-wrap">
-        <h1 id="hh1">Writing questions</h1>
-
-        <div class="part-tabs">
-            <input type="radio" id="radiop1" name="part" class="radio" checked>
-            <label for="radiop1"><b>Task-1</b></label>
-
-            <input type="radio" id="radiop2" name="part" class="radio">
-            <label for="radiop2"><b>Task-2</b></label>
-        </div>
-
-        <div id="imgBox10" class="task-image">
-            <span class="task-image-placeholder">Chart / table will appear here</span>
-            <img id="taskImg" alt="Writing Task 1 chart or table">
-        </div>
-
-        <div id="box11" class="question-box">
-            <span class="question-placeholder">Choose a part and press "Find question"</span>
-        </div>
-
-        <button id="btn11" class="find-btn" type="button">Find question</button>
+  </header>
+  <main class="writing-shell">
+    <a class="writing-back" href="practice.html">← Back to Practice</a>
+    <section class="writing-hero">
+      <div><p class="writing-eyebrow">IELTS · WRITING</p><h1>Academic Writing Exam</h1>
+        <p>Two tasks, one 60-minute session. Your drafts are saved automatically and sent to administrators when time expires.</p></div>
+      <div class="writing-hero-timer" aria-live="off"><small>TIME REMAINING</small><strong id="writingClock">60:00</strong></div>
+    </section>
+    <p id="writingNotice" class="writing-notice" role="status" aria-live="polite">Checking your account…</p>
+    <section class="writing-intro" id="writingIntro" hidden>
+      <div><h2>Before you begin</h2><p>Task 1: write at least 150 words. Task 2: write at least 250 words. Both tasks share one 60-minute timer.</p>
+        <p>Your work is automatically saved to the server. You may return to an unfinished session; leaving the page does not pause the timer.</p></div>
+      <button id="writingStart" class="writing-primary" type="button">Begin 60-minute exam</button>
+    </section>
+    <div id="writingWorkspace" hidden>
+      <div class="writing-toolbar">
+        <span id="writingSaveState" role="status">Your answers will be saved automatically.</span>
+        <button id="writingFinish" class="writing-secondary" type="button">Finish and submit now</button>
+      </div>
+      <section class="writing-task" aria-labelledby="writingTask1Title">
+        <div class="writing-task-head"><div><p class="writing-eyebrow">TASK 1</p><h2 id="writingTask1Title">Describe the visual information</h2></div><span class="writing-word-guide">Suggested minimum: 150 words</span></div>
+        <div class="writing-task-grid"><div class="writing-prompt"><p id="writingPrompt1"></p><img id="writingImage1" alt="Task 1 chart or diagram" hidden><p id="writingImageMissing" class="writing-muted" hidden>Illustration unavailable. Please contact your teacher before beginning.</p></div>
+          <label class="writing-answer">Your Task 1 answer<textarea id="writingAnswer1" maxlength="20000" rows="13" spellcheck="true" placeholder="Write your Task 1 response here…"></textarea><span><output id="writingWords1">0</output> words</span></label></div>
+      </section>
+      <section class="writing-task" aria-labelledby="writingTask2Title">
+        <div class="writing-task-head"><div><p class="writing-eyebrow">TASK 2</p><h2 id="writingTask2Title">Essay</h2></div><span class="writing-word-guide">Suggested minimum: 250 words</span></div>
+        <div class="writing-task-grid"><div class="writing-prompt"><p id="writingPrompt2"></p></div>
+          <label class="writing-answer">Your Task 2 answer<textarea id="writingAnswer2" maxlength="20000" rows="17" spellcheck="true" placeholder="Write your Task 2 essay here…"></textarea><span><output id="writingWords2">0</output> words</span></label></div>
+      </section>
     </div>
-
-    <script src="project.js" defer></script>
-<script src="site-nav.js" defer></script>
+    <section class="writing-history" id="writingHistory" hidden><div class="writing-history-heading"><h2>Previous submissions</h2><button id="writingHistoryRefresh" class="writing-secondary" type="button">Refresh</button></div><div id="writingHistoryItems"></div></section>
+  </main>
+  <script src="account-session.js" defer></script>
+  <script src="writing-exam.js" defer></script>
+  <script src="site-nav.js" defer></script>
 </body>
 </html>
