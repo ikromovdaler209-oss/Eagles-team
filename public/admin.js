@@ -81,10 +81,8 @@ function renderStudents() {
 
     const active = checkbox(p.isActive, `Active account for ${fullName}`);
     const tests = checkbox(p.canCreateTests, `Can create tests for ${fullName}`);
-    const reviews = checkbox(p.canWriteReviews, `Can write reviews for ${fullName}`);
     cell(row, "Active", active);
     cell(row, "Tests", tests);
-    cell(row, "Reviews", reviews);
 
     const save = document.createElement("button");
     save.type = "button";
@@ -97,8 +95,7 @@ function renderStudents() {
           groupName: group.value,
           approvalStatus: status.value,
           isActive: active.checked,
-          canCreateTests: tests.checked,
-          canWriteReviews: reviews.checked
+          canCreateTests: tests.checked
         });
         await load();
         msg.textContent = "Student profile saved.";
@@ -143,7 +140,7 @@ function renderStudents() {
   if (!filtered.length) {
     const row = tbody.insertRow();
     const empty = row.insertCell();
-    empty.colSpan = 9;
+    empty.colSpan = 8;
     empty.className = "admin-no-results";
     empty.textContent = "No students match these filters.";
   }

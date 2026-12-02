@@ -139,7 +139,7 @@ router.get("/admin/students", auth, adminOnly, async (req, res, next) => {
     // silently presenting a partial roster as the full student population.
     const rosterLimit = 1000;
     const snapshot = await db.collection("users").where("role", "==", "student").limit(rosterLimit + 1).get();
-    res.json({ students: snapshot.docs.slice(0, rosterLimit).filter(doc => !doc.get("archivedAt")).map(d => ({ ...profileView(d.data()), uid: d.id, canCreateTests: d.get("canCreateTests") === true, canWriteReviews: d.get("canWriteReviews") === true, ...learningSummary(d.data()) })), limited: snapshot.docs.length > rosterLimit });
+    res.json({ students: snapshot.docs.slice(0, rosterLimit).filter(doc => !doc.get("archivedAt")).map(d => ({ ...profileView(d.data()), uid: d.id, canCreateTests: d.get("canCreateTests") === true, ...learningSummary(d.data()) })), limited: snapshot.docs.length > rosterLimit });
   } catch (e) { next(e); }
 });
 // An administrator-only read model. Individual results remain unavailable to
@@ -203,7 +203,7 @@ router.get("/admin/students/:uid/profile", auth, adminOnly, async (req, res, nex
       student: {uid, firstName: student.firstName || "", lastName: student.lastName || "",
         email: student.email || "", groupName: student.groupName || "", role: student.role,
         approvalStatus: student.approvalStatus || "pending", isActive: student.isActive === true,
-        canCreateTests: student.canCreateTests === true, canWriteReviews: student.canWriteReviews === true,
+        canCreateTests: student.canCreateTests === true,
         registeredAt: iso(student.createdAt), updatedAt: iso(student.profileUpdatedAt)},
       overview: {quiz: summary(completeQuiz), reading: summary(reading),
         speaking: {submitted: speaking.length, reviewed: speaking.filter(x => x.status === "reviewed").length}},
@@ -219,7 +219,8 @@ async function updateStudent(req, res, next) {
   try {
     if (req.params.uid === req.user.uid) return res.status(400).json({ error: "Cannot edit own admin account" });
     const archive = req.method === "DELETE";
-    const allowed = ["groupName", "approvalStatus", "isActive", "canCreateTests", "canWriteReviews"];
+    // Public teacher/center reviews were retired. Do not let old clients reactivate this legacy permission.
+    const allowed = ["groupName", "approvalStatus", "isActive", "canCreateTests"];
     const input = req.body || {};
     if ((!archive && !Object.keys(input).length) || Object.keys(input).some(k => archive || !allowed.includes(k)))
       return res.status(400).json({ error: "Invalid fields" });
@@ -227,7 +228,7 @@ async function updateStudent(req, res, next) {
     if ("groupName" in input) input.groupName = input.groupName.trim();
     if ("approvalStatus" in input && !["pending", "approved", "rejected"].includes(input.approvalStatus))
       return res.status(400).json({ error: "Invalid approval status" });
-    if (["isActive", "canCreateTests", "canWriteReviews"].some(k => k in input && typeof input[k] !== "boolean"))
+    if (["isActive", "canCreateTests"].some(k => k in input && typeof input[k] !== "boolean"))
       return res.status(400).json({ error: "Invalid permissions" });
     const ref = db.collection("users").doc(req.params.uid);
     const result = await db.runTransaction(async tx => {

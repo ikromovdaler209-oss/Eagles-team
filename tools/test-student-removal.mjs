@@ -44,6 +44,11 @@ async function call(method,uid,target,body={}) {
 assert.equal((await call("delete","grad","grad")).code,403);
 assert.equal((await call("delete","staff","otherAdmin")).code,403);
 assert.equal((await call("get","staff")).body.students.length,1);
+// No legacy teacher/centre review permissions may be exposed or re-enabled.
+assert.equal(Object.hasOwn((await call("get","staff")).body.students[0],"canWriteReviews"),false);
+assert.equal((await call("patch","staff","grad",{canWriteReviews:true})).code,400);
+assert.equal((await call("patch","staff","grad",{canWriteReviews:false})).code,400);
+assert.equal(profiles.get("grad").canWriteReviews,true,"Legacy record must not be silently rewritten during cleanup");
 assert.equal((await call("delete","staff","grad")).code,200);
 assert.equal((await call("delete","staff","grad")).code,200);
 assert.equal((await call("patch","staff","grad",{isActive:true})).code,404);

@@ -35,11 +35,16 @@ class Collection{
     return {docs:docs.slice(0,this.cap)};
   }
 }
+let failArchiveOnceForAttempt = null;
 const db={collection:path=>new Collection(path),async runTransaction(callback){
   const ops=[];
   const tx={get:ref=>ref.get(),create:(ref,obj)=>ops.push(['create',ref.path,obj]),
     set:(ref,obj)=>ops.push(['set',ref.path,obj]),update:(ref,obj)=>ops.push(['update',ref.path,obj])};
   const out=await callback(tx);
+  if (failArchiveOnceForAttempt && ops.some(([op,path]) => op === 'create' && path === `writingSubmissions/${failArchiveOnceForAttempt}`)) {
+    failArchiveOnceForAttempt = null;
+    throw new Error('Simulated temporary Firestore write failure');
+  }
   for(const [op,path,obj] of ops){
     if(op==='create'){assert(!store.has(path),'document exists');store.set(path,obj);}
     if(op==='set')store.set(path,obj);
@@ -116,6 +121,46 @@ assert.equal(store.get(`writingSubmissions/${secondMember.attemptId}`).submissio
 assert.equal(store.get(`writingSubmissions/${secondMember.attemptId}`).task1Text,'Saved offline draft');
 await sandbox.module.exports._test.sweepExpired();
 assert.equal([...store.keys()].filter(k=>k.startsWith('writingSubmissions/')).length,2);
+// Two students in a single classroom must keep independent drafts and
+// archived submissions; the host must only see anonymous participation.
+now+=1000;
+const groupRoom=(await call('post','/rooms',{uid:'admin'})).data;
+await call('post','/join',{body:{pin:groupRoom.pin}});
+await call('post','/join',{uid:'outsider',body:{pin:groupRoom.pin}});
+assert.equal((await call('get','/:id',{uid:'admin',params:{id:groupRoom.roomId}})).data.room.participantCount,2);
+await call('post','/:id/start',{uid:'admin',params:{id:groupRoom.roomId}});
+await call('patch','/:id/draft',{params:{id:groupRoom.roomId},body:{revision:1,task1Text:'First writer draft',task2Text:'First writer essay'}});
+await call('patch','/:id/draft',{uid:'outsider',params:{id:groupRoom.roomId},body:{revision:1,task1Text:'Second writer draft',task2Text:'Second writer essay'}});
+const groupHost=(await call('get','/:id',{uid:'admin',params:{id:groupRoom.roomId}})).data;
+assert.equal(groupHost.roster.length,2);
+assert(!JSON.stringify(groupHost).includes('First writer draft'));
+assert(!JSON.stringify(groupHost).includes('Second writer draft'));
+await call('post','/:id/submit',{uid:'outsider',params:{id:groupRoom.roomId},body:{revision:2,task1Text:'Second final response',task2Text:'Second final essay'}});
+now+=day+1000;
+const groupRef=`liveWritingRooms/${groupRoom.roomId}`;
+const firstMember=store.get(`${groupRef}/participants/student`);
+const otherMember=store.get(`${groupRef}/participants/outsider`);
+// Simulate a failed Firestore archive for one student. Other submissions
+// must remain safe, and a subsequent sweep must complete the room.
+failArchiveOnceForAttempt = firstMember.attemptId;
+const originalError = console.error;
+console.error = (...args) => {
+  if (!String(args[0]).startsWith('[live-writing] archive retry')) originalError(...args);
+};
+try {await sandbox.module.exports._test.sweepExpired();}
+finally {console.error = originalError;}
+assert.equal(store.get(groupRef).archivedAtMs ?? null,null);
+assert.equal(store.has(`writingSubmissions/${firstMember.attemptId}`),false);
+assert.equal(store.has(`writingSubmissions/${otherMember.attemptId}`),true);
+await sandbox.module.exports._test.sweepExpired();
+assert.equal(store.get(`writingSubmissions/${firstMember.attemptId}`).task1Text,'First writer draft');
+assert.equal(store.get(`writingSubmissions/${firstMember.attemptId}`).submissionReason,'expired');
+assert.equal(store.get(`writingSubmissions/${otherMember.attemptId}`).task1Text,'Second final response');
+assert.equal(store.get(`writingSubmissions/${otherMember.attemptId}`).submissionReason,'manual');
+assert.notEqual(firstMember.attemptId,otherMember.attemptId);
+assert.equal(store.get(groupRef).archivedAtMs>0,true);
+await sandbox.module.exports._test.sweepExpired();
+assert.equal([...store.keys()].filter(k=>k.startsWith('writingSubmissions/')).length,4);
 const html=readFileSync(new URL('../public/writing-live.html',import.meta.url),'utf8');
 for(const id of ['liveWritingJoinForm','liveWritingWorkspace','liveWritingAnswer1','liveWritingAnswer2','liveWritingTimer'])assert(html.includes(`id="${id}"`));
 assert.match(readFileSync(new URL('../public/practice.html',import.meta.url),'utf8'),/href="writing-live\.html"/);

@@ -180,8 +180,7 @@
     setRows("accountPermissions", [
       ["Role", student.role], ["Approval", student.approvalStatus],
       ["Active", student.isActive ? "Yes" : "No"],
-      ["Can create tests", student.canCreateTests ? "Yes" : "No"],
-      ["Can write reviews", student.canWriteReviews ? "Yes" : "No"]
+      ["Can create tests", student.canCreateTests ? "Yes" : "No"]
     ]);
     const timeline = byId("overviewActivity");
     timeline.replaceChildren();
