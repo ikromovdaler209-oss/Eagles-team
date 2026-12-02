@@ -5,6 +5,7 @@ const studentSearch = document.getElementById("studentSearch");
 const studentStatusFilter = document.getElementById("studentStatusFilter");
 let loadedStudents = [];
 let studentRosterLimited = false;
+let availableGroups = [];
 
 async function api(path, method = "GET", body) {
   return request(path, { method, ...(body ? { body: JSON.stringify(body) } : {}) });
@@ -65,10 +66,17 @@ function renderStudents() {
     name.textContent = fullName;
     cell(row, "Student", name);
 
-    const group = document.createElement("input");
-    group.value = p.groupName || "";
-    group.maxLength = 70;
+    const group = document.createElement("select");
     group.setAttribute("aria-label", `Study group for ${fullName}`);
+    const currentGroup = availableGroups.find(g => g.id === p.groupId || g.name === p.groupName);
+    if (!currentGroup && p.groupName) {
+      group.add(new Option(`${p.groupName} (existing assignment)`, ""));
+    } else {
+      group.add(new Option("Select a group", ""));
+    }
+    for (const entry of availableGroups) group.add(new Option(entry.name, entry.id));
+    group.value = currentGroup?.id || "";
+    const initialGroupId = group.value;
     cell(row, "Group", group);
     cell(row, "Email", p.email || "—");
 
@@ -91,12 +99,17 @@ function renderStudents() {
     save.addEventListener("click", async () => {
       save.disabled = true;
       try {
-        await api(`/admin/students/${encodeURIComponent(p.uid)}`, "PATCH", {
-          groupName: group.value,
+        const changes = {
           approvalStatus: status.value,
           isActive: active.checked,
           canCreateTests: tests.checked
-        });
+        };
+        // Preserve legacy assignments unless the administrator selects a valid group.
+        if (group.value !== initialGroupId) {
+          if (!group.value) throw new Error("Choose an existing group");
+          changes.groupId = group.value;
+        }
+        await api(`/admin/students/${encodeURIComponent(p.uid)}`, "PATCH", changes);
         await load();
         msg.textContent = "Student profile saved.";
       } catch (error) {
@@ -149,19 +162,83 @@ function renderStudents() {
 async function load() {
   msg.textContent = "Loading student profiles...";
   try {
-    const { students, limited } = await api("/admin/students");
+    const {students, limited} = await api("/admin/students");
+    let catalog = {groups:[], limited:false};
+    let groupError = false;
+    try { catalog = await api("/groups"); }
+    catch { groupError = true; }
+    availableGroups = catalog.groups || [];
     studentRosterLimited = limited === true;
     loadedStudents = students.filter(p => p.role === "student");
+    renderGroupList(catalog.limited === true);
+    if (groupError) document.getElementById("groupMessage").textContent = "Unable to load groups. Student profiles are still available.";
     updateMetrics(loadedStudents);
     renderStudents();
   } catch (error) {
     studentRosterLimited = false;
     loadedStudents = [];
+    availableGroups = [];
     tbody.replaceChildren();
+    document.getElementById("groupMessage").textContent = "Could not load groups or student records.";
     updateMetrics([]);
     msg.textContent = `${error.message}. Sign in with an approved admin account first.`;
   }
 }
+
+function renderGroupList(limited = false) {
+  const list = document.getElementById("groupList");
+  const message = document.getElementById("groupMessage");
+  const legacy = document.getElementById("legacyGroups");
+  list.replaceChildren();
+  for (const group of availableGroups) {
+    const item = document.createElement("li");
+    const title = document.createElement("strong");
+    title.textContent = group.name;
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "admin-group-delete";
+    remove.textContent = "Delete";
+    remove.setAttribute("aria-label", `Delete group ${group.name}`);
+    remove.addEventListener("click", async () => {
+      if (!confirm(`Remove ${group.name} from the available groups? Existing students keep their recorded group name.`)) return;
+      remove.disabled = true;
+      try {
+        await api(`/admin/groups/${encodeURIComponent(group.id)}`, "DELETE");
+        await load();
+        message.textContent = `Group ${group.name} deleted. Existing student assignments were retained.`;
+      } catch (error) {
+        message.textContent = error.message || "Unable to delete group.";
+        remove.disabled = false;
+      }
+    });
+    item.append(title, remove);
+    list.append(item);
+  }
+  if (!availableGroups.length) message.textContent = "No groups added yet. Create a group to enable registration.";
+  else if (limited) message.textContent = "Group list is incomplete. Contact the system administrator.";
+  else message.textContent = `${availableGroups.length} study groups available.`;
+  const known = new Set(availableGroups.map(g => g.name));
+  const oldNames = [...new Set(loadedStudents.map(s => s.groupName).filter(Boolean))]
+    .filter(name => !known.has(name));
+  legacy.hidden = !oldNames.length;
+  legacy.textContent = oldNames.length ? `Existing student group labels not in the catalog: ${oldNames.join(", ")}. You can add these names above.` : "";
+}
+
+document.getElementById("addGroupForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector("button[type=submit]");
+  const name = form.elements.name.value.trim().replace(/\s+/g, " ");
+  button.disabled = true;
+  try {
+    await api("/admin/groups", "POST", {name});
+    form.reset();
+    await load();
+    document.getElementById("groupMessage").textContent = `Group ${name} added.`;
+  } catch (error) {
+    document.getElementById("groupMessage").textContent = error.message || "Unable to add group.";
+  } finally { button.disabled = false; }
+});
 
 studentSearch.addEventListener("input", renderStudents);
 studentStatusFilter.addEventListener("change", renderStudents);

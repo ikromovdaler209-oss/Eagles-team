@@ -48,6 +48,7 @@
   function renderStatus(status) {
     el("workspace").hidden = status !== "approved";
     el("finishProfile").hidden = status !== "missing";
+    if (status === "missing") window.eaglesGroupSelect(el("completeProfileGroup"), el("completeProfileGroupStatus"));
     el("state").textContent = t(statuses[status] || "Request failed");
     if (status === "admin") location.replace("/admin.html");
   }
@@ -196,6 +197,10 @@
       event.preventDefault();
       const form = event.currentTarget, button = form.querySelector("button");
       const fields = Object.fromEntries(new FormData(form));
+      if (id === "finishProfile" && !fields.groupId) {
+        el("feedback").textContent = t("Please select an available study group.");
+        return;
+      }
       button.disabled = true;
       el("feedback").textContent = t("Please wait...");
       try {

@@ -1,4 +1,13 @@
 window.eaglesCopy = {
+  "Loading groups…": ["Загрузка групп…", "Guruhlar yuklanmoqda…"],
+  "Loading available study groups…": ["Загружаем доступные группы…", "Mavjud guruhlar yuklanmoqda…"],
+  "Select your group": ["Выберите свою группу", "Guruhingizni tanlang"],
+  "No groups are available yet. Contact an administrator.": ["Группы пока не добавлены. Обратитесь к администратору.", "Hozircha guruhlar yo‘q. Administratorga murojaat qiling."],
+  "Some groups may not be displayed. Contact an administrator.": ["Некоторые группы могут отсутствовать в списке. Обратитесь к администратору.", "Ba’zi guruhlar ko‘rinmasligi mumkin. Administratorga murojaat qiling."],
+  "Groups unavailable": ["Группы недоступны", "Guruhlar mavjud emas"],
+  "Unable to load study groups. Refresh the page to retry.": ["Не удалось загрузить группы. Обновите страницу.", "Guruhlarni yuklab bo‘lmadi. Sahifani yangilang."],
+  "Please select an available study group.": ["Выберите существующую учебную группу.", "Mavjud o‘quv guruhini tanlang."],
+
   "Complete timed IELTS Writing Task 1 and Task 2. Answers are submitted for review.": ["Выполните IELTS Writing Task 1 и Task 2 на время. Ответы отправляются на проверку.", "IELTS Writing Task 1 va Task 2 ni vaqt ichida bajaring. Javoblar tekshiruvga yuboriladi."],
   "Choose a part and practise your answers. Speaking recordings are no longer collected.": ["Выберите часть и потренируйте ответы. Голосовые записи больше не собираются.", "Bo‘limni tanlang va javoblarni mashq qiling. Ovoz yozuvlari endi yig‘ilmaydi."],
   "Question practice": ["Практика вопросов", "Savollar mashqi"],

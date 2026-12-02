@@ -212,12 +212,15 @@ app.use(requireJson);
 // limit is separate so users on one classroom Wi-Fi do not exhaust the general
 // account mutation quota.
 app.use("/api/me", checkOrigin, rateLimit({ windowMs: 15 * 60 * 1000, limit: 8000 }));
+// Registration dropdown is read-only and shared by many students on one Wi-Fi.
+// Give it a separate quota rather than consuming account mutation requests.
+app.use("/api/groups", checkOrigin, rateLimit({windowMs: 15 * 60 * 1000, limit: 5000}));
 // Firebase account and administrative API (Admin SDK bypasses Firestore client rules).
 // Account rate limiting must not also count live polling requests. Express
 // middleware mounted at /api otherwise matches every /api/live-sessions URL.
 app.use("/api", checkOrigin, rateLimit({ windowMs: 15 * 60 * 1000, limit: 120,
     skip: req => /^\/(?:live-sessions|live-writing|quizzes|quiz-results|reading|speaking|writing)(?:\/|$)/.test(req.path) ||
-      (req.method === "GET" && req.path === "/me")
+      (req.method === "GET" && ["/me", "/groups"].includes(req.path))
 }), require("./account-routes"));
 app.use("/api/reading", checkOrigin, require("./reading-routes"));
 app.use("/api/speaking", checkOrigin, require("./speaking-routes"));

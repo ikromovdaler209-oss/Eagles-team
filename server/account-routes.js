@@ -41,7 +41,8 @@ function state(profile) {
 function profileView(p) {
   if (!p) return null;
   const {firstName, lastName, email, groupName, approvalStatus, isActive, role} = p;
-  return {firstName, lastName, email, groupName, approvalStatus, isActive, role, canCreateTests: p.canCreateTests === true};
+  return {firstName, lastName, email, groupName, groupId: p.groupId || null,
+    approvalStatus, isActive, role, canCreateTests: p.canCreateTests === true};
 }
 function learningSummary(p) {
   // Registration and profile edits are the dated events currently recorded by this service.
@@ -107,25 +108,95 @@ router.post("/profile/sync-email", auth, async (req, res, next) => {
     res.json({email: user.email, updated});
   } catch (error) { next(error); }
 });
+// Group names are managed by administrators. A deterministic, URL-safe document
+// ID prevents duplicate names even when two admins create a group simultaneously.
+function canonicalGroupName(name) {
+  if (typeof name !== "string") return "";
+  return name.normalize("NFKC").trim().replace(/\s+/g, " ");
+}
+function groupIdForName(name) {
+  return "g_" + encodeURIComponent(name.toLocaleLowerCase("en-US"));
+}
+function validGroupName(name) {
+  return typeof name === "string" && name === canonicalGroupName(name) &&
+    name.length >= 2 && name.length <= 70 && !/[\p{Cc}\p{Cf}]/u.test(name);
+}
+function validGroupId(id) {
+  return typeof id === "string" && /^g_[A-Za-z0-9_.!~*'()%-]{1,750}$/.test(id);
+}
+async function getPublicGroups(req, res, next) {
+  try {
+    const docs = await db.collection("studyGroups").limit(501).get();
+    const groups = docs.docs.slice(0, 500).map(doc => ({id: doc.id, name: doc.get("name")}))
+      .filter(group => validGroupName(group.name))
+      .sort((a, b) => a.name.localeCompare(b.name, "en", {sensitivity: "base"}));
+    res.json({groups, limited: docs.docs.length > 500});
+  } catch (error) { next(error); }
+}
+// Group names are not confidential, so registration can load the list without a session.
+router.get("/groups", getPublicGroups);
+router.post("/admin/groups", auth, adminOnly, async (req, res, next) => {
+  try {
+    if (Object.keys(req.body || {}).some(k => k !== "name"))
+      return res.status(400).json({error: "Invalid group fields"});
+    const name = canonicalGroupName(req.body?.name);
+    if (!validGroupName(name)) return res.status(400).json({error: "Group name must be 2–70 characters"});
+    const id = groupIdForName(name);
+    const ref = db.collection("studyGroups").doc(id);
+    const result = await db.runTransaction(async tx => {
+      const actor = await tx.get(db.collection("users").doc(req.user.uid));
+      if (state(actor.data()) !== "admin") return 403;
+      const previous = await tx.get(ref);
+      if (previous.exists) return 409;
+      tx.create(ref, {name, createdAt: FieldValue.serverTimestamp(), createdBy: req.user.uid});
+      return 201;
+    });
+    if (result !== 201) return res.status(result).json({error: result === 409 ? "Group already exists" : "Admin access required"});
+    res.status(201).json({id, name});
+  } catch (error) { next(error); }
+});
+router.delete("/admin/groups/:id", auth, adminOnly, async (req, res, next) => {
+  try {
+    const id = req.params.id;
+    if (!validGroupId(id)) return res.status(400).json({error: "Invalid group ID"});
+    const ref = db.collection("studyGroups").doc(id);
+    const result = await db.runTransaction(async tx => {
+      const actor = await tx.get(db.collection("users").doc(req.user.uid));
+      if (state(actor.data()) !== "admin") return 403;
+      const oldGroup = await tx.get(ref);
+      if (!oldGroup.exists) return 404;
+      tx.delete(ref);
+      return 200;
+    });
+    if (result !== 200) return res.status(result).json({error: result === 404 ? "Group not found" : "Admin access required"});
+    // Existing student profiles retain their groupName for historical continuity.
+    res.json({ok: true});
+  } catch (error) { next(error); }
+});
 router.post("/profile", auth, async (req, res, next) => {
   try {
-    const { firstName, lastName, groupName } = req.body || {};
-    if (Object.keys(req.body || {}).some(k => !["firstName","lastName","groupName"].includes(k)) || ![firstName, lastName, groupName].every(x => valid(x, 70)))
-      return res.status(400).json({ error: "Invalid profile fields" });
+    const {firstName, lastName, groupId} = req.body || {};
+    if (Object.keys(req.body || {}).some(k => !["firstName", "lastName", "groupId"].includes(k)) ||
+        !valid(firstName, 70) || !valid(lastName, 70) || !validGroupId(groupId))
+      return res.status(400).json({error: "Invalid profile fields"});
     const ref = db.collection("users").doc(req.user.uid);
-    await db.runTransaction(async tx => {
-      const doc = await tx.get(ref);
-      if (doc.exists) return;
+    const result = await db.runTransaction(async tx => {
+      const existing = await tx.get(ref);
+      if (existing.exists) return 200;
+      const group = await tx.get(db.collection("studyGroups").doc(groupId));
+      if (!group.exists) return 409;
       tx.create(ref, {
-        firstName: firstName.trim(), lastName: lastName.trim(), groupName: groupName.trim(),
+        firstName: firstName.trim(), lastName: lastName.trim(), groupId, groupName: group.get("name"),
         email: req.user.email || "", role: "student", approvalStatus: "pending",
         isActive: true, canCreateTests: false, canWriteReviews: false,
         createdAt: FieldValue.serverTimestamp()
       });
+      return 201;
     });
+    if (result === 409) return res.status(409).json({error: "Selected group is no longer available"});
     const doc = await ref.get();
-    res.json({ ok: true, profile: profileView(doc.data()) });
-  } catch (e) { next(e); }
+    res.json({ok: true, profile: profileView(doc.data())});
+  } catch (error) { next(error); }
 });
 router.get("/me", auth, async (req, res, next) => {
   try {
@@ -220,12 +291,12 @@ async function updateStudent(req, res, next) {
     if (req.params.uid === req.user.uid) return res.status(400).json({ error: "Cannot edit own admin account" });
     const archive = req.method === "DELETE";
     // Public teacher/center reviews were retired. Do not let old clients reactivate this legacy permission.
-    const allowed = ["groupName", "approvalStatus", "isActive", "canCreateTests"];
+    const allowed = ["groupId", "approvalStatus", "isActive", "canCreateTests"];
     const input = req.body || {};
     if ((!archive && !Object.keys(input).length) || Object.keys(input).some(k => archive || !allowed.includes(k)))
       return res.status(400).json({ error: "Invalid fields" });
-    if ("groupName" in input && !valid(input.groupName, 70)) return res.status(400).json({error: "Invalid group"});
-    if ("groupName" in input) input.groupName = input.groupName.trim();
+    if ("groupId" in input && !validGroupId(input.groupId))
+      return res.status(400).json({error: "Invalid group"});
     if ("approvalStatus" in input && !["pending", "approved", "rejected"].includes(input.approvalStatus))
       return res.status(400).json({ error: "Invalid approval status" });
     if (["isActive", "canCreateTests"].some(k => k in input && typeof input[k] !== "boolean"))
@@ -238,11 +309,17 @@ async function updateStudent(req, res, next) {
       if (!student.exists) return 404;
       if (student.data().role !== "student") return 403;
       if (student.get("archivedAt")) return archive ? 200 : 404;
+      let updates = input;
+      if (!archive && "groupId" in input) {
+        const group = await tx.get(db.collection("studyGroups").doc(input.groupId));
+        if (!group.exists) return 409;
+        updates = {...input, groupName: group.get("name")};
+      }
       tx.update(ref, archive ? {archivedAt: FieldValue.serverTimestamp(), isActive: false,
-        canCreateTests: false, canWriteReviews: false} : input);
+        canCreateTests: false, canWriteReviews: false} : updates);
       return 200;
     });
-    if (result !== 200) return res.status(result).json({error: result === 404 ? "Student not found" : "Access denied"});
+    if (result !== 200) return res.status(result).json({error: result === 404 ? "Student not found" : result === 409 ? "Selected group is no longer available" : "Access denied"});
     res.json({ ok: true });
   } catch (e) { next(e); }
 }

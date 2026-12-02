@@ -4,14 +4,20 @@ const show = text => { msg.textContent = window.eaglesTranslate(text); };
 for (const id of ["register", "login"]) {
   document.getElementById(id).addEventListener("submit", async e => {
     e.preventDefault(); submitting = true;
-    const form = new FormData(e.currentTarget); show("Please wait...");
+    const form = new FormData(e.currentTarget);
+    if (id === "register" && (!form.get("groupId") || document.getElementById("registrationGroup").disabled)) {
+      submitting = false;
+      show("Please select an available study group.");
+      return;
+    }
+    show("Please wait...");
     try {
       await firebaseAuth(id === "register" ? "signUp" : "signInWithPassword", form.get("email"), form.get("password"));
       if (id === "register") {
         // Account creation and profile creation are separate operations.
         // A failed profile request must not be reported as a failed Firebase sign-up.
         try {
-          await request("/profile", { method: "POST", body: JSON.stringify({ firstName: form.get("firstName"), lastName: form.get("lastName"), groupName: form.get("groupName") }) });
+          await request("/profile", { method: "POST", body: JSON.stringify({ firstName: form.get("firstName"), lastName: form.get("lastName"), groupId: form.get("groupId") }) });
         } catch (profileError) {
           show("Account created, but profile setup could not be completed. Please sign in again to finish your profile.");
           return;
@@ -41,3 +47,5 @@ for (const id of ["register", "login"]) {
     if (!submitting && error.code !== 401) show(error.message || "Request failed");
   }
 })();
+
+window.eaglesGroupSelect(document.getElementById("registrationGroup"), document.getElementById("registrationGroupStatus"));

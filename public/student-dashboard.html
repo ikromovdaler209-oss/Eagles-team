@@ -47,7 +47,8 @@
       <div class="portal-form-grid">
         <label>First name<input name="firstName" autocomplete="given-name" required maxlength="70"></label>
         <label>Last name<input name="lastName" autocomplete="family-name" required maxlength="70"></label>
-        <label>Study group<input name="groupName" required maxlength="70"></label>
+        <label>Study group<select id="completeProfileGroup" name="groupId" required disabled><option value="">Loading groups…</option></select></label>
+        <p id="completeProfileGroupStatus" class="muted small" role="status"></p>
       </div>
       <button type="submit">Submit profile</button>
     </form>
@@ -150,6 +151,7 @@
     <p id="feedback" role="status" aria-live="polite"></p>
   </main>
   <script src="account-session.js" defer></script>
+  <script src="group-select.js" defer></script>
   <script src="student-dashboard.js" defer></script>
   <script src="site-nav.js" defer></script>
 </body>

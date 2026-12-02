@@ -47,7 +47,7 @@
     </section>
 
     <div class="admin-shortcuts">
-      <a href="#studentsSection" class="admin-shortcut"><span class="admin-shortcut-icon" aria-hidden="true">01</span><strong>Manage students</strong><span>Applications, groups and permissions</span><span class="admin-shortcut-arrow" aria-hidden="true">→</span></a>
+      <a href="#studentsSection" class="admin-shortcut"><span class="admin-shortcut-icon" aria-hidden="true">01</span><strong>Manage students</strong><span>Applications and permissions</span><span class="admin-shortcut-arrow" aria-hidden="true">→</span></a>
       <a href="/quiz-builder.html" class="admin-shortcut"><span class="admin-shortcut-icon" aria-hidden="true">02</span><strong>Test Builder</strong><span>Create and manage Live Practice tests</span><span class="admin-shortcut-arrow" aria-hidden="true">→</span></a>
       <a href="/quiz-statistics.html" class="admin-shortcut"><span class="admin-shortcut-icon" aria-hidden="true">03</span><strong>Quiz statistics</strong><span>Accuracy, sessions and answers</span><span class="admin-shortcut-arrow" aria-hidden="true">→</span></a>
       <a href="/practice.html" class="admin-shortcut"><span class="admin-shortcut-icon" aria-hidden="true">04</span><strong>Practice</strong><span>Open the learning hub</span><span class="admin-shortcut-arrow" aria-hidden="true">→</span></a>
@@ -72,6 +72,19 @@
     </section>
 
     </div>
+    <section class="admin-students-section admin-groups-section" id="groupsSection" aria-labelledby="groupsHeading">
+      <div class="admin-section-heading">
+        <div><p class="eyebrow">GROUPS</p><h2 id="groupsHeading">Study groups</h2>
+          <p class="muted">Create groups for registration and student assignments.</p></div>
+      </div>
+      <form id="addGroupForm" class="admin-group-create">
+        <label for="newGroupName">Group name<input id="newGroupName" name="name" maxlength="70" minlength="2" required placeholder="Eagles Team Number 7"></label>
+        <button type="submit">Add group</button>
+      </form>
+      <p id="groupMessage" role="status" aria-live="polite"></p>
+      <ul id="groupList" class="admin-group-list"></ul>
+      <p id="legacyGroups" class="muted small" hidden></p>
+    </section>
     <section class="admin-students-section" id="studentsSection" aria-labelledby="studentsHeading">
       <div class="admin-section-heading">
         <div><p class="eyebrow">STUDENTS</p><h2 id="studentsHeading">Student administration</h2><p class="muted">Review applications and update account permissions.</p></div>
