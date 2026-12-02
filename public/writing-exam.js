@@ -9,6 +9,13 @@
   let debounceTimer = null, clockTimer = null;
   const tr = (en, ru, uz) => ({ru, uz})[document.documentElement.lang] || en;
   const status = value => {notice.textContent = value;};
+  function denyAccess(message) {
+    intro.hidden = true;
+    workspace.hidden = true;
+    el("writingHistory").hidden = true;
+    start.disabled = true;
+    status(message);
+  }
   const words = value => (value.trim().match(/\S+/g) || []).length;
   const timestamp = value => new Date(value).toLocaleString(document.documentElement.lang || "en");
   function updateWords() {
@@ -157,14 +164,40 @@
   async function init() {
     try {
       const me = await request("/me");
-      if (me.status !== "approved") {location.replace("/account.html");return;}
+      if (me.status === "admin") {
+        denyAccess(tr(
+          "The individual Writing exam is for students. Administrators can organize Live Writing from Practice.",
+          "Индивидуальный Writing предназначен для учеников. Администраторы могут запускать Live Writing из раздела Practice.",
+          "Individual Writing imtihoni o‘quvchilar uchun. Administratorlar Practice bo‘limidan Live Writing tashkil qilishi mumkin."
+        ));
+        return;
+      }
+      if (me.status !== "approved" || me.profile?.role !== "student") {
+        denyAccess(tr(
+          "This account does not have access to the individual Writing exam.",
+          "У этого аккаунта нет доступа к индивидуальному экзамену Writing.",
+          "Bu akkaunt individual Writing imtihoniga kira olmaydi."
+        ));
+        return;
+      }
       const {session: running} = await request("/writing/session");
       if (running) showSession(running);
       else {intro.hidden = false;status(tr("Ready to begin.","Можно начинать.","Boshlashga tayyor."));}
       await loadHistory();
     } catch(error) {
+      if (error.code === 401) {
+        location.replace("/account.html");
+        return;
+      }
+      if (error.code === 403) {
+        denyAccess(tr(
+          "Your account is not permitted to take the individual Writing exam.",
+          "Вашему аккаунту запрещён доступ к индивидуальному экзамену Writing.",
+          "Akkauntingizga individual Writing imtihonini topshirishga ruxsat berilmagan."
+        ));
+        return;
+      }
       status(error.message || "Unable to verify student account");
-      if (error.code === 401 || error.code === 403) location.replace("/account.html");
     }
   }
   document.addEventListener("visibilitychange", () => {
