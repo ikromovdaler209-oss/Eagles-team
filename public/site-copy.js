@@ -1,4 +1,10 @@
 window.eaglesCopy = {
+  "ACADEMIC PRACTICE": ["АКАДЕМИЧЕСКАЯ ПРАКТИКА", "AKADEMIK MASHG‘ULOT"],
+  "Practice reading with a focused exam workspace.": ["Практикуйте чтение в удобном экзаменационном интерфейсе.", "Qulay imtihon interfeysida o‘qishni mashq qiling."],
+  "TEST STUDIO": ["КОНСТРУКТОР ТЕСТОВ", "TESTLAR STUDIYASI"],
+  "Build your next live classroom quiz. Edit questions, review answers and publish when ready.": ["Создавайте Live Quiz: редактируйте вопросы, проверяйте ответы и публикуйте готовый тест.", "Live Quiz yarating: savollarni tahrirlang, javoblarni tekshiring va tayyor testni e’lon qiling."],
+  "Choose one correct answer for each question.": ["Выберите один правильный ответ для каждого вопроса.", "Har bir savol uchun bitta to‘g‘ri javobni tanlang."],
+
   "Writing assessments": ["Проверенные письменные работы", "Baholangan yozma ishlar"],
   "Writing practice →": ["Writing практика →", "Writing mashqlari →"],
   "Loading Writing results...": ["Загружаем результаты Writing...", "Writing natijalari yuklanmoqda..."],

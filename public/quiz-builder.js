@@ -43,6 +43,7 @@ function renderList() {
   list.replaceChildren(); if (!quizzes.length) list.append(element("p", tr("No tests yet.")));
   for (const quiz of quizzes) {
     const node = button(quiz.title, () => openQuiz(quiz.id)); node.setAttribute("aria-current", String(quiz.id === currentId));
+    node.dataset.status = quiz.status === "published" ? "published" : "draft";
     node.append(element("small", `${tr(quiz.status)} · ${tr("Questions")}: ${quiz.questionCount}`)); list.append(node);
   }
 }
