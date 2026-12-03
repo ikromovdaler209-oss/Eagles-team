@@ -32,7 +32,11 @@ assert.doesNotMatch(dashboard, /Listening practice will be available later/);
 assert.match(dashboard, /id="quizHistoryList"/);
 assert.match(admin, /id="studentsSection"/);
 assert.match(admin, /class="admin-tools-grid"/);
-assert.match(admin, /href="\/speaking-review\.html"/);
+// Speaking voice submissions have been retired; preserve archived recordings without
+// presenting an inactive admin review workflow on the main dashboard.
+assert.doesNotMatch(admin, /IELTS Speaking submissions|href="\/speaking-review\.html"/);
+assert.match(admin, /href="\/writing-inbox\.html"/);
+assert.match(admin, /href="\/writing-live\.html"/);
 assert.match(admin, /href="\/reading\.html\?manage=1"/);
 assert.match(portal, /\.admin-page \.admin-tools-grid/);
 assert.match(css, /@media\(max-width:690px\)/);
