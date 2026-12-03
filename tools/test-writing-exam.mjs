@@ -94,6 +94,27 @@ assert.equal((await call('get','/admin/submissions',{uid:admin})).data.submissio
 assert.equal((await call('patch','/admin/submissions/:id/review',{uid:student,params:{id:started.id},body:{feedback:'Clear essay'}})).status,403);
 assert.equal((await call('patch','/admin/submissions/:id/review',{uid:admin,params:{id:started.id},body:{feedback:'Clear essay'}})).data.ok,true);
 assert.equal((await call('get','/mine')).data.submissions[0].review.feedback,'Clear essay');
+const gradedAssessment={
+  task1:{achievement:6,coherence:6.5,lexical:6.5,grammar:7},
+  task2:{response:7.5,coherence:7,lexical:7,grammar:6.5}
+};
+assert.equal((await call('patch','/admin/submissions/:id/review',{uid:admin,params:{id:started.id},
+  body:{feedback:'Invalid assessment',assessment:{task1:{achievement:'9'}}}})).status,400);
+const graded=await call('patch','/admin/submissions/:id/review',{uid:admin,params:{id:started.id},
+  body:{feedback:'Clear task response. Improve Task 1 comparisons.',assessment:gradedAssessment}});
+assert.equal(graded.status,200);
+assert.equal(graded.data.review.assessment.task1Band,6.5);
+assert.equal(graded.data.review.assessment.task2Band,7);
+assert.equal(graded.data.review.assessment.overallBand,7);
+assert.equal((await call('get','/mine')).data.submissions[0].review.assessment.overallBand,7);
+assert.equal((await call('get','/mine')).data.submissions[0].review.reviewerUid,undefined,
+  'Never expose administrator identifiers in student history');
+assert.equal((await call('get','/mine',{uid:stranger})).data.submissions.length,0);
+await call('patch','/admin/submissions/:id/review',{uid:admin,params:{id:started.id},body:{feedback:'Additional explanation'}});
+assert.equal(docMap.get('writingSubmissions/'+started.id).review.assessment.overallBand,7,
+  'Legacy feedback-only updates must never remove previously assigned grades');
+assert.equal(docMap.get('writingSubmissions/'+started.id).review.feedback,'Additional explanation');
+
 const second=(await call('post','/start')).data.session;
 assert.notEqual(second.id,started.id);
 await call('patch','/draft',{body:{attemptId:second.id,revision:1,task1Text:'Saved draft',task2Text:'Saved second'}});

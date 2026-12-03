@@ -42,6 +42,15 @@
     el("liveWritingCount").textContent=`${room.participantCount} participant(s)`;
     const ul=el("liveWritingRoster");ul.replaceChildren();
     for(const item of data.roster||[]){const li=document.createElement("li");li.textContent=item.alias+(item.submitted?" · Submitted":"");ul.append(li);}
+    const hostSummary=el("liveWritingHostSummary");
+    hostSummary.hidden=!state.host;
+    if(state.host){
+      const manual=(data.roster||[]).filter(item=>item.submitted).length;
+      const transferred=room.archived?room.participantCount:manual;
+      const waiting=Math.max(0,room.participantCount-transferred);
+      hostSummary.textContent=room.archived?`${transferred} saved for administrator review`:
+        `${manual} submitted early · ${waiting} awaiting submission or deadline`;
+    }
     el("liveWritingStart").hidden=!(state.host&&room.status==="lobby");
     el("liveWritingClose").hidden=!(state.host&&room.status==="lobby");
     el("liveWritingSubmit").hidden=state.host;

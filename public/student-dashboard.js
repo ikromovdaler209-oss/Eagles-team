@@ -147,6 +147,48 @@
       }
     } catch {if(rev===revision)summary.textContent=t("Unable to load speaking answers.");}
   }
+  async function loadWritingHistory(rev) {
+    const summary = el("writingSummary"), list = el("writingDashboardHistory");
+    summary.textContent = t("Loading Writing results...");
+    list.replaceChildren();
+    try {
+      const {submissions=[]} = await request("/writing/mine");
+      if (rev !== revision) return;
+      const reviewed = submissions.filter(item => item.review?.assessment);
+      const average = reviewed.length ?
+        (reviewed.reduce((sum, item) => sum + item.review.assessment.overallBand, 0) / reviewed.length).toFixed(1) : null;
+      const best = reviewed.length ? Math.max(...reviewed.map(item => item.review.assessment.overallBand)).toFixed(1) : null;
+      summary.textContent = submissions.length ?
+        `${submissions.length} ${t("submissions")} · ${reviewed.length} ${t("assessed")} · ${t("Average practice band")}: ${average ?? "—"} · ${t("Best practice band")}: ${best ?? "—"}` :
+        t("No Writing submissions yet.");
+      for (const item of submissions.slice(0, 20)) {
+        const li = document.createElement("li");
+        li.className = "writing-history-item";
+        const title = document.createElement("strong");
+        title.textContent = `${item.mode === "live" ? t("Live Writing") : t("Individual Writing")} · ${new Date(item.submittedAtMs).toLocaleDateString(document.documentElement.lang)}`;
+        li.append(title);
+        const info = document.createElement("span");
+        info.textContent = `${t("Task 1")}: ${item.task1Words || 0} ${t("words")} · ${t("Task 2")}: ${item.task2Words || 0} ${t("words")}`;
+        li.append(info);
+        const assessment = item.review?.assessment;
+        const state = document.createElement("strong");
+        state.className = "writing-history-status";
+        state.textContent = assessment ?
+          `${t("Task 1 band")}: ${assessment.task1Band.toFixed(1)} · ${t("Task 2 band")}: ${assessment.task2Band.toFixed(1)} · ${t("Overall practice band")}: ${assessment.overallBand.toFixed(1)}` :
+          (item.status === "reviewed" ? t("Feedback available — band pending") : t("Pending review"));
+        li.append(state);
+        if (item.review?.feedback) {
+          const feedback = document.createElement("p");
+          feedback.className = "writing-history-feedback";
+          feedback.textContent = item.review.feedback;
+          li.append(feedback);
+        }
+        list.append(li);
+      }
+    } catch (error) {
+      if (rev === revision) summary.textContent = t("Unable to load Writing results. Try Refresh.");
+    }
+  }
   async function load() {
     const rev = ++revision;
     renderStatus("loading");
@@ -184,7 +226,7 @@
         el("activity").append(li);
       }
       if (!data.activity.length) el("activity").textContent = t("No recent activity.");
-      await Promise.all([loadQuizHistory(rev),loadReadingHistory(rev),loadSpeakingHistory(rev)]);
+      await Promise.all([loadQuizHistory(rev),loadReadingHistory(rev),loadSpeakingHistory(rev),loadWritingHistory(rev)]);
     } catch (error) {
       if (rev !== revision) return;
       if (error.code === 403) return renderStatus(error.status);

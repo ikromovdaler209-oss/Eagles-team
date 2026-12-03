@@ -20,3 +20,15 @@
 .writing-inbox-tag{font-weight:700;color:#9a1c32}
 .writing-admin-page :is(a,button,textarea):focus-visible{outline:3px solid #c9253c;outline-offset:3px}
 @media(max-width:650px){.writing-inbox-head{flex-wrap:wrap}.writing-inbox-head button{width:100%}.writing-inbox-card{padding:15px}.writing-inbox-meta{flex-direction:column;align-items:flex-start}.writing-admin-page .writing-inbox-shell{padding:20px 15px}}
+
+/* v1.6.2 — accessible two-task assessment controls */
+.writing-inbox-review h3{font:700 16px Poppins,Inter,sans-serif;margin:0 0 14px}
+.writing-inbox-grading{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-bottom:14px}
+.writing-inbox-criteria{min-width:0;border:1px solid #dce2e9;background:#fafbfc;border-radius:13px;padding:12px 14px 15px}
+.writing-inbox-criteria legend{font:700 14px Poppins,Inter,sans-serif;padding:0 6px;color:#8c1c30}
+.writing-inbox-criterion{display:flex!important;align-items:center;justify-content:space-between;gap:12px;margin:10px 0;font:600 12px/1.4 Inter,sans-serif!important;color:#354256;min-width:0}
+.writing-inbox-criterion select{font:600 13px Inter,sans-serif;min-width:106px;max-width:130px;width:auto;padding:8px 9px;background:#fff;border:1px solid #c4cbd6;border-radius:9px;color:#273344}
+.writing-inbox-band-summary{color:#842137;font-weight:700;font-size:13px;line-height:1.5;margin:12px 0}
+.writing-inbox-review [role=status]{font-size:12px;color:#31475c;min-height:18px}
+@media(max-width:800px){.writing-inbox-grading{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:425px){.writing-inbox-criterion{align-items:flex-start;flex-direction:column;gap:4px}.writing-inbox-criterion select{width:100%;max-width:none}}

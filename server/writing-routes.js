@@ -1,12 +1,19 @@
 "use strict";
 const express = require("express");
 const {auth: firebaseAuth, db} = require("./firebase");
-const {DURATION_MS, MAX_FEEDBACK_CHARS, VALID_ATTEMPT_ID, validDraft, makeSession, publicSession, submissionFrom} = require("./writing-core");
+const {DURATION_MS, MAX_FEEDBACK_CHARS, VALID_ATTEMPT_ID, validDraft, validAssessment, scoreAssessment, makeSession, publicSession, submissionFrom} = require("./writing-core");
 const router = express.Router();
 router.use((_req, res, next) => {res.set("Cache-Control", "no-store"); next();});
 const active = db.collection("writingActive");
 const submissions = db.collection("writingSubmissions");
 const users = db.collection("users");
+// Student history deliberately excludes the administrator's UID and any
+// internal review metadata. Admin-only endpoints retain full audit fields.
+function studentReview(review) {
+  if (!review) return null;
+  return {feedback:review.feedback || "", reviewedAtMs:review.reviewedAtMs || null,
+    assessment:review.assessment || null};
+}
 
 async function authenticate(req, res, next) {
   const token = /^Bearer (\S+)$/.exec(req.get("authorization") || "")?.[1];
@@ -139,7 +146,7 @@ router.get("/mine", studentOnly, async (req, res, next) => {
       const {id, task1Prompt, task2Prompt, task1Words, task2Words, submittedAtMs,
         status, review, submissionReason, mode, liveRoomPin} = doc.data();
       return {id, task1Prompt, task2Prompt, task1Words, task2Words,
-        submittedAtMs, status, review: review || null, submissionReason, mode:mode || "individual",liveRoomPin};
+        submittedAtMs, status, review: studentReview(review), submissionReason, mode:mode || "individual",liveRoomPin};
     }).sort((a,b)=>b.submittedAtMs - a.submittedAtMs);
     res.json({submissions: items});
   } catch (error) {next(error);}
@@ -163,20 +170,28 @@ router.get("/admin/submissions", adminOnly, async (_req, res, next) => {
 });
 router.patch("/admin/submissions/:id/review", adminOnly, async (req, res, next) => {
   const feedback = req.body?.feedback;
+  const assessment = req.body?.assessment;
   if (!VALID_ATTEMPT_ID.test(req.params.id || "")) return res.status(400).json({error: "Invalid submission ID"});
   if (typeof feedback !== "string" || feedback.length > MAX_FEEDBACK_CHARS || !feedback.trim())
     return res.status(400).json({error: "A review comment is required"});
+  // Legacy feedback-only updates stay compatible, but cannot clear an existing
+  // graded assessment. New clients supply all eight marks together.
+  if (assessment !== undefined && !validAssessment(assessment))
+    return res.status(400).json({error: "Complete all Writing criteria with bands from 0 to 9 in 0.5 steps"});
   try {
     const ref = submissions.doc(req.params.id);
-    const result = await db.runTransaction(async tx => {
+    const review = await db.runTransaction(async tx => {
       const doc = await tx.get(ref);
-      if (!doc.exists) return false;
-      tx.update(ref, {status:"reviewed", review:{feedback:feedback.trim(), reviewerUid:req.user.uid,
-        reviewedAtMs:Date.now()}});
-      return true;
+      if (!doc.exists) return null;
+      const existing = doc.data().review || {};
+      const nextReview = { ...existing, feedback:feedback.trim(), reviewerUid:req.user.uid,
+        reviewedAtMs:Date.now(),
+        ...(assessment === undefined ? {} : {assessment:scoreAssessment(assessment)})};
+      tx.update(ref, {status:"reviewed", review:nextReview});
+      return nextReview;
     });
-    if (!result) return res.status(404).json({error:"Submission not found"});
-    res.json({ok:true});
+    if (!review) return res.status(404).json({error:"Submission not found"});
+    res.json({ok:true, review});
   } catch (error) {next(error);}
 });
 

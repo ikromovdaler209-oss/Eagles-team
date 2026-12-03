@@ -39,3 +39,8 @@
 .account-preference .student-secondary-action:hover{background:#fff0f2;color:#6a1627}
 .account-preference #emailChangeFeedback{font-size:12px;line-height:1.5;min-height:0;overflow-wrap:anywhere;margin:10px 0 0;color:#5d3541}
 @media(max-width:390px){.account-preference{padding:13px}}
+
+/* v1.6.2 — private IELTS Writing result cards */
+.writing-dashboard-history{grid-column:1/-1}
+.writing-history-item .writing-history-status{color:#8e1e35;font-size:13px;line-height:1.5}
+.writing-history-item .writing-history-feedback{background:#f7f8fb;border-left:3px solid #ac2943;border-radius:7px;padding:10px 12px;margin:5px 0 0;color:#313946;font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
