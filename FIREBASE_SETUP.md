@@ -5,7 +5,7 @@
 3. Set `ALLOWED_ORIGINS` to your actual HTTPS website origin (for example `https://eagles-team.onrender.com`).
 4. Run `npm install` and `npm start` locally with valid server environment variables (`BOT_TOKEN`, `CHAT_IDS`, and Firebase credentials).
 5. Open `/account.html` to register the intended admin email and create its pending profile.
-6. **Once only**, in a trusted terminal with Firebase credentials configured, run `ADMIN_BOOTSTRAP_EMAIL=you@example.com npm run bootstrap:admin`. Verify the email before using this bootstrap. Remove the bootstrap email variable afterwards. The script refuses to run if an admin already exists.
+6. **Once only**, in a trusted terminal with Firebase credentials configured, run `ADMIN_BOOTSTRAP_EMAIL=you@example.com npm run bootstrap:admin`. Complete Firebase email verification for the intended account before running this bootstrap. The script checks the Auth email verification flag and rejects disabled accounts. Remove the bootstrap email variable afterwards. The script refuses to run if an admin already exists.
 7. Sign in again at `/account.html`, then open `/admin.html`.
 
 The existing `/Eagles-register.html` is still the public Telegram admission form. `/account.html` is for registered students.

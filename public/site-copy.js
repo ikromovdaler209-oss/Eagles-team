@@ -330,7 +330,7 @@ window.eaglesCopy = {
   "EVERY COURSE": ["КАЖДОГО КУРСА", "HAR BIR KURS UCHUN"],
   "IELTS, Pre IELTS, English Grammar and CEFR — pick a path, we'll get you there with experienced teachers and real practice.": ["IELTS, Pre-IELTS, английская грамматика и CEFR. Выберите направление и занимайтесь с опытными преподавателями.", "IELTS, Pre-IELTS, ingliz tili grammatikasi va CEFR. Yo‘nalishni tanlang va tajribali ustozlar bilan mashq qiling."],
   "Pre-IELTS & IELTS & Grammar": ["Pre-IELTS, IELTS и грамматика", "Pre-IELTS, IELTS va grammatika"],
-  "Highy qualified teacher with 5+ years of exaperience": ["Квалифицированный преподаватель с опытом более 5 лет", "5 yildan ortiq tajribaga ega malakali o‘qituvchi"],
+  "Qualified teacher with 5+ years of experience": ["Квалифицированный преподаватель с опытом более 5 лет", "5 yildan ortiq tajribaga ega malakali o‘qituvchi"],
   "IT-programming": ["Программирование", "Dasturlash"],
   "Highy qualified teacher with 5+ years exaperience": ["Квалифицированный преподаватель с опытом более 5 лет", "5 yildan ortiq tajribaga ega malakali o‘qituvchi"],
   "Student(special)": ["Ученик (особая категория)", "O‘quvchi (maxsus)"],

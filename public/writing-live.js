@@ -69,7 +69,8 @@
       answers.forEach(a=>a.disabled=state.submitted||room.status!=="active");
       el("liveWritingSubmit").disabled=state.submitted||room.status!=="active";
       showWords();
-      el("liveWritingSaveStatus").textContent=state.submitted?"Submitted for review":room.status==="finished"?"Time is up":"Changes are saved automatically";
+      if(state.submitted || room.status==="finished" || state.lastChange===state.saved)
+        el("liveWritingSaveStatus").textContent=state.submitted?"Submitted for review":room.status==="finished"?"Time is up":"Saved on server";
     }else workspace.hidden=true;
     if(state.host){announce(room.status==="active"?"Exam running. Students are writing their essays.":"Only anonymized participant statuses appear here.");}
     else announce(room.status==="finished"?(room.archived?"Your last saved work has been sent for administrator review.":"Time is up. Your saved work is pending automatic transfer."):"You are connected to the Writing classroom.");
@@ -77,15 +78,16 @@
   }
   async function refresh(){
     if(!state.roomId)return;
-    try{const data=await api(`/rooms/${encodeURIComponent(state.roomId)}`);showRoom(data);}
-    catch(error){announce(error.message||"Unable to load the classroom");if(error.code===403||error.code===404){setRoom(null);roomPanel.hidden=true;workspace.hidden=true;home.hidden=false;clearInterval(pollTimer);}}
+    const roomId=state.roomId;
+    try{const data=await api(`/${encodeURIComponent(roomId)}`);if(state.roomId===roomId)showRoom(data);}
+    catch(error){if(state.roomId!==roomId)return;announce(error.message||"Unable to load the classroom");if(error.code===403||error.code===404){setRoom(null);roomPanel.hidden=true;workspace.hidden=true;home.hidden=false;clearInterval(pollTimer);}}
   }
   async function save(){
     if(!state.roomId||state.host||state.submitted||state.room?.status!=="active"||state.saving||state.saved>=state.lastChange)return;
     state.saving=true;
     const draft=payload();el("liveWritingSaveStatus").textContent="Saving…";
     try{
-      const result=await api(`/rooms/${encodeURIComponent(state.roomId)}/draft`,{method:"PATCH",body:JSON.stringify(draft),keepalive:true});
+      const result=await api(`/${encodeURIComponent(state.roomId)}/draft`,{method:"PATCH",body:JSON.stringify(draft)});
       state.revision=Math.max(state.revision,result.revision);state.saved=Math.max(state.saved,result.revision);
       el("liveWritingSaveStatus").textContent=state.saved>=state.lastChange?"Saved on server":"Saving latest changes…";
     }catch(error){el("liveWritingSaveStatus").textContent="Could not save. Check your connection.";
@@ -109,23 +111,27 @@
   });
   el("liveWritingStart").addEventListener("click",async()=>{
     const button=el("liveWritingStart");button.disabled=true;
-    try{await api(`/rooms/${encodeURIComponent(state.roomId)}/start`,{method:"POST",body:"{}"});await refresh();}
+    try{await api(`/${encodeURIComponent(state.roomId)}/start`,{method:"POST",body:"{}"});await refresh();}
     catch(error){announce(error.message||"Unable to start");}finally{button.disabled=false;}
   });
   el("liveWritingClose").addEventListener("click",async()=>{
     if(!confirm("Close this waiting room?"))return;
-    try{await api(`/rooms/${encodeURIComponent(state.roomId)}/close`,{method:"POST",body:"{}"});await refresh();}
+    try{await api(`/${encodeURIComponent(state.roomId)}/close`,{method:"POST",body:"{}"});await refresh();}
     catch(error){announce(error.message||"Unable to close room");}
   });
   el("liveWritingSubmit").addEventListener("click",async()=>{
     if(!confirm("Submit both answers now? You cannot edit them afterward."))return;
     const button=el("liveWritingSubmit");button.disabled=true;clearTimeout(saveTimer);
-    try{await api(`/rooms/${encodeURIComponent(state.roomId)}/submit`,{method:"POST",body:JSON.stringify(payload())});
+    try{await api(`/${encodeURIComponent(state.roomId)}/submit`,{method:"POST",body:JSON.stringify(payload())});
       state.submitted=true;answers.forEach(a=>a.disabled=true);await refresh();}
     catch(error){announce(error.message||"Could not submit");button.disabled=false;}
   });
   el("liveWritingLeave").addEventListener("click",()=>{
     if(state.room?.status==="active" && !state.submitted&&!state.host && !confirm("The exam timer will continue. Leave this screen?"))return;
+    if(!state.submitted && state.room?.status==="active" && Date.now()+clockOffset<state.room.endsAtMs && state.lastChange>state.saved){
+      announce(tr("Please wait for your draft to save before leaving.","Перед выходом дождитесь сохранения черновика.","Chiqishdan oldin qoralama saqlanishini kuting."));
+      void save();return;
+    }
     clearInterval(pollTimer);clearTimeout(saveTimer);clearInterval(clockTimer);setRoom(null);state.room=null;state.lastChange=0;
     roomPanel.hidden=true;workspace.hidden=true;home.hidden=false;announce("Enter a PIN or create a classroom.");
   });

@@ -3,6 +3,7 @@ const { auth, db } = require("./firebase");
   const email = process.env.ADMIN_BOOTSTRAP_EMAIL;
   if (!email) throw new Error("Set ADMIN_BOOTSTRAP_EMAIL");
   const user = await auth.getUserByEmail(email);
+  if (user.disabled || !user.emailVerified) throw new Error("Bootstrap requires an enabled account with a verified email address");
   const ref = db.collection("users").doc(user.uid);
   await db.runTransaction(async tx => {
     const admins = db.collection("users").where("role", "==", "admin").limit(1);

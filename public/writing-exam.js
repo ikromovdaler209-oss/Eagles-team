@@ -82,7 +82,7 @@
     const payload = draft();
     saveStatus.textContent = tr("Saving…","Сохраняем…","Saqlanmoqda…");
     try {
-      const result = await request("/writing/draft", {method: "PATCH", body: JSON.stringify(payload), keepalive:true});
+      const result = await request("/writing/draft", {method: "PATCH", body: JSON.stringify(payload)});
       savedChange = Math.max(savedChange, result.revision);
       session.revision = Math.max(session.revision, result.revision);
       saveStatus.textContent = savedChange >= lastChange

@@ -143,7 +143,7 @@ router.get("/:id", validRoom, async (req, res, next) => {
     const doc = await roomRef.get();
     if (!doc.exists) return res.status(404).json({error: "Room not found"});
     let data = doc.data();
-    const isHost = data.hostUid === req.user.uid || req.profile.role === "admin";
+    const isHost = hostOf(doc, req);
     const member = isHost ? null : await roomRef.collection("participants").doc(req.user.uid).get();
     if (!isHost && !member.exists) return res.status(403).json({error: "Not a member of this room"});
     // Recover if Render stopped after committing the last answer but before
@@ -214,13 +214,13 @@ router.post("/:id/close", validRoom, async (req, res, next) => {
     const roomRef = db.collection("liveSessions").doc(req.params.id);
     const doc = await roomRef.get();
     if (!doc.exists) return res.status(404).json({error: "Room not found"});
-    if (doc.get("hostUid") !== req.user.uid && req.profile.role !== "admin")
+    if (!hostOf(doc, req))
       return res.status(403).json({error: "Host access required"});
     const pinRef = db.collection("livePins").doc(doc.get("pin"));
     const result = await db.runTransaction(async tx => {
       const [room, pin] = await Promise.all([tx.get(roomRef), tx.get(pinRef)]);
       if (!room.exists) return 404;
-      if (room.get("hostUid") !== req.user.uid && req.profile.role !== "admin") return 403;
+      if (!hostOf(room, req)) return 403;
       if (room.get("status") === "closed") return 200;
       if (!["lobby", "question", "finished"].includes(room.get("status"))) return 409;
       tx.update(roomRef, {status: "closed", closedAt: FieldValue.serverTimestamp()});

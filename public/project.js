@@ -1,10 +1,3 @@
-let images = document.querySelectorAll(".teachers-grid .teacher-photo");
-let a = images.length;
-for (let i = 0; i < a; i++) {
-    images[i].style.backgroundImage = `url(images/${i + 1}.JPG)`;
-    images[i].style.backgroundSize = "cover";
-    images[i].style.backgroundPosition = "center";
-}
 // ERROR MESSAGES
 const errorMessages = {
     "All fields are required":
@@ -35,7 +28,9 @@ const errorMessages = {
         "Invalid request format."
 };
 // SEND INFORMATION
-async function SendInfo() {
+async function SendInfo(event) {
+    event.preventDefault();
+    if (sendButton.disabled) return;
     const name = document.getElementById("firstName").value.trim();
     const lastname = document.getElementById("lastName").value.trim();
     const age = document.getElementById("age").value.trim();
@@ -45,8 +40,7 @@ async function SendInfo() {
     const form = document.getElementById("registerForm");
     // EMPTY FIELDS
     if (!name || !lastname || !age || !subject || !number) {
-        status.style.color = "black";
-        status.style.textShadow = "0px 0px 20px red";
+        status.dataset.state = "error";
         status.textContent =
             "✖️ " + window.eaglesTranslate("Please fill in all required fields.");
         return;
@@ -54,8 +48,7 @@ async function SendInfo() {
     // PHONE VALIDATION
     const phoneRegex = /^\+998(?:20|33|50|77|80|87|88|90|91|92|93|94|95|97|98|99)\d{7}$/;
     if (!phoneRegex.test(number)) {
-        status.style.color = "black";
-        status.style.textShadow = "0px 0px 20px red";
+        status.dataset.state = "error";
         status.textContent =
             "✖️ " + window.eaglesTranslate("Please enter a valid Uzbekistan phone number.");
         return;
@@ -72,13 +65,13 @@ async function SendInfo() {
         course => course.toLowerCase() === selectedCourse
     );
     if (!validCourse) {
-        status.style.color = "black";
-        status.style.textShadow = "0px 0px 20px red";
+        status.dataset.state = "error";
         status.textContent =
             "✖️ " + window.eaglesTranslate("Please select a valid course.");
         return;
     }
-    // SEND REQUEST
+    sendButton.disabled = true;
+    status.textContent = "";
     try {
         const response = await fetch("/send-message", {
             method: "POST",
@@ -90,15 +83,14 @@ async function SendInfo() {
                 lastname,
                 age,
                 subject,
+                website: form.elements.website.value,
                 number
             })
         });
         const data = await response.json();
-        console.log(data);
         // SUCCESS
         if (data.ok) {
-            status.style.color = "red";
-            status.style.textShadow = "0px 0px 20px black";
+            status.dataset.state = "success";
             status.textContent =
                 "☑️ " + window.eaglesTranslate("Your information has been successfully sent.");
             form.reset();
@@ -108,22 +100,22 @@ async function SendInfo() {
         const message =
             errorMessages[data.error] ||
             "Something went wrong. Please try again.";
-        status.style.color = "black";
-        status.style.textShadow = "0px 0px 20px red";
+        status.dataset.state = "error";
         status.textContent =
             `✖️ ${window.eaglesTranslate(message)}`;
     } catch (error) {
         console.error(error);
-        status.style.color = "red";
-        status.style.textShadow = "0px 0px 20px red";
+        status.dataset.state = "error";
         status.textContent =
             "✖️ " + window.eaglesTranslate("Connection error. Please check your internet connection and try again.");
+    } finally {
+        sendButton.disabled = false;
     }
 }
 // SEND BUTTON
 const sendButton = document.getElementById("sendButton");
 if (sendButton) {
-    sendButton.addEventListener("click", SendInfo);
+    sendButton.form.addEventListener("submit", SendInfo);
 }
 let senddd = document.getElementById("btn10")
 if (senddd) {

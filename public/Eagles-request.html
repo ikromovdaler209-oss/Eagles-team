@@ -44,17 +44,17 @@
 
                     <div class="form-group">
                         <label for="firstName">Name</label>
-                        <input type="text" id="firstName" name="firstName" placeholder="Enter name" required>
+                        <input type="text" id="firstName" maxlength="50" name="firstName" placeholder="Enter name" required>
                     </div>
 
                     <div class="form-group">
                         <label for="lastName">Last Name</label>
-                        <input type="text" id="lastName" name="lastName" placeholder="Enter Last name" required>
+                        <input type="text" id="lastName" maxlength="50" name="lastName" placeholder="Enter Last name" required>
                     </div>
 
                     <div class="form-group">
                         <label for="age">Age</label>
-                        <input type="number" inputmode="numeric" id="age" name="age" placeholder="Enter age" min="1" required>
+                        <input type="number" inputmode="numeric" id="age" name="age" placeholder="Enter age" min="1" max="120" required>
                     </div>
 
                     <div class="form-group">
@@ -82,13 +82,14 @@
                         tabindex="-1"
                     >
                 </div>
-                    <button class="btn2 form-submit" id="sendButton" type="button">Send Request</button>
+                    <button class="btn2 form-submit" id="sendButton" type="submit">Send Request</button>
                     
                 </form>
+                <p id="status" role="status"></p>
                 
             </div>
         </section>
-<p id="status">Status:</p>
+
     </main>
    <script src="project.js" defer></script>
 <script src="site-nav.js" defer></script>

@@ -53,8 +53,8 @@ const DUPLICATE_WINDOW = 10 * 60 * 1000; // 10 minutes
     setInterval(() => {
     const now = Date.now();
 
-    for (const [fingerprint, timestamp] of recentRequests) {
-        if (now - timestamp > DUPLICATE_WINDOW) {
+    for (const [fingerprint, delivery] of recentRequests) {
+        if (!delivery.sending && now - delivery.updatedAt >= DUPLICATE_WINDOW) {
             recentRequests.delete(fingerprint);
         }
     }
@@ -126,6 +126,7 @@ app.use(
 // 10 KB JSON ceiling. Other endpoints retain their smaller request limit.
 app.use("/api/live-sessions/:id/reading", express.json({limit:"80kb"}));
 app.use("/api/reading", express.json({limit: "384kb"}));
+app.use("/api/live-writing", express.json({limit: "256kb"}));
 app.use("/api/writing", express.json({limit: "256kb"}));
 app.use("/api/quizzes", express.json({limit: "768kb"}));
 app.use(express.json({
@@ -224,7 +225,7 @@ app.use("/api", checkOrigin, rateLimit({ windowMs: 15 * 60 * 1000, limit: 120,
 }), require("./account-routes"));
 app.use("/api/reading", checkOrigin, require("./reading-routes"));
 app.use("/api/speaking", checkOrigin, require("./speaking-routes"));
-app.use("/api/live-writing", express.json({limit:"100kb"}), checkOrigin, require("./live-writing-routes"));
+app.use("/api/live-writing", checkOrigin, require("./live-writing-routes"));
 app.use("/api/writing", checkOrigin, rateLimit({ windowMs: 15 * 60 * 1000, limit: 60000 }), require("./writing-routes"));
 app.use("/api/quizzes", checkOrigin, rateLimit({ windowMs: 15 * 60 * 1000, limit: 120 }), require("./quiz-routes"));
 // Lobby status uses periodic reads; keep its limiter separate from account API.
@@ -243,7 +244,7 @@ app.post(
             subject,
             number,
             website
-        } = req.body;
+        } = req.body || {};
 
 if (website) {
     return res.status(400).json({
@@ -277,6 +278,7 @@ if (website) {
 
 
         if (
+            /[\p{Cc}\p{Zl}\p{Zp}]/u.test(cleanName + cleanLastname) ||
             !cleanName ||
             !cleanLastname ||
             !cleanAge ||
@@ -353,24 +355,21 @@ if (!phoneRegex.test(cleanNumber)) {
         }
         // DUPLICATE REQUEST CHECK
 
-    const requestFingerprint = crypto
-        .createHash("sha256")
-        .update(
-            `${cleanName.toLowerCase()}|${cleanLastname.toLowerCase()}|${cleanNumber}|${cleanSubject.toLowerCase()}`
-        )
-        .digest("hex");
+        const requestFingerprint = crypto
+            .createHash("sha256")
+            .update(
+                `${cleanName.toLowerCase()}|${cleanLastname.toLowerCase()}|${cleanNumber}|${cleanSubject.toLowerCase()}`
+            )
+            .digest("hex");
 
-    const previousRequest = recentRequests.get(requestFingerprint);
-
-    if (
-        previousRequest &&
-        Date.now() - previousRequest < DUPLICATE_WINDOW
-    ) {
-        return res.status(429).json({
-            ok: false,
-            error: "This request was already submitted recently"
-        });
-    }
+        const previous = recentRequests.get(requestFingerprint);
+        const delivery = previous && (previous.sending || Date.now() - previous.updatedAt < DUPLICATE_WINDOW)
+            ? previous : {sent: new Set(), sending: false, updatedAt: Date.now()};
+        if (delivery.sending || CHAT_IDS.every(id => delivery.sent.has(id))) {
+            return res.status(429).json({ok: false, error: "This request was already submitted recently"});
+        }
+        delivery.sending = true;
+        recentRequests.set(requestFingerprint, delivery);
 
         // TELEGRAM MESSAGE
 
@@ -389,69 +388,57 @@ if (!phoneRegex.test(cleanNumber)) {
 
         // SEND TO TELEGRAM
 
-try {
+        try {
 
-    let allSent = true;
+            for (const chatId of CHAT_IDS) {
+                if (delivery.sent.has(chatId)) continue;
 
-    for (const chatId of CHAT_IDS) {
+                const response = await fetch(
+                    `https://api.telegram.org/bot${TOKEN}/sendMessage`,
+                    {
+                        method: "POST",
 
-        const response = await fetch(
-            `https://api.telegram.org/bot${TOKEN}/sendMessage`,
-            {
-                method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
 
-                headers: {
-                    "Content-Type": "application/json"
-                },
+                        body: JSON.stringify({
+                            chat_id: chatId,
+                            text: message
+                        }),
 
-                body: JSON.stringify({
-                    chat_id: chatId,
-                    text: message
-                }),
+                        signal: AbortSignal.timeout(10000)
+                    }
+                );
 
-                signal: AbortSignal.timeout(10000)
+                const data = await response.json();
+
+                if (response.ok && data.ok) delivery.sent.add(chatId);
             }
-        );
 
-        const data = await response.json();
+            if (CHAT_IDS.every(id => delivery.sent.has(id))) {
+                return res.json({
+                    ok: true
+                });
 
-        console.log(
-            `Telegram response for ${chatId}:`,
-            data.ok
-        );
+            }
 
-        if (!data.ok) {
-            allSent = false;
+            return res.status(500).json({
+                ok: false,
+                error: "Failed to send message"
+            });
+
+        } catch (error) {
+            console.error("Telegram request failed:", error.name);
+
+            return res.status(500).json({
+                ok: false,
+                error: "Server error"
+            });
+        } finally {
+            delivery.sending = false;
+            delivery.updatedAt = Date.now();
         }
-    }
-
-    if (allSent) {
-
-    recentRequests.set(requestFingerprint, Date.now());
-
-        return res.json({
-            ok: true
-        });
-
-    }
-
-    return res.status(500).json({
-        ok: false,
-        error: "Failed to send message"
-    });
-
-} catch (error) {
-
-    console.error(
-        "Telegram request failed:",
-        error.message
-    );
-
-    return res.status(500).json({
-        ok: false,
-        error: "Server error"
-    });
-}
     }
 );
 
@@ -460,7 +447,11 @@ try {
 
 app.use((err, req, res, next) => {
 
-    console.error("Server error:", err.message);
+    // Parser errors may carry excerpts of the original request body.
+    if (err.type === "entity.parse.failed") {
+        return res.status(400).json({ok: false, error: "Invalid JSON"});
+    }
+    console.error("Server error:", err.code || err.type || err.name);
 
     if (res.headersSent) {
         return next(err);

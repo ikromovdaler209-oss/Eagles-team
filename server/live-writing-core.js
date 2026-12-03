@@ -5,7 +5,7 @@ const ROOM_LIFETIME_MS = 3 * 60 * 60 * 1000;
 const MAX_PARTICIPANTS = 80;
 const validId = value => typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 const validPin = value => typeof value === "string" && /^\d{6}$/.test(value);
-const approved = p => p?.approvalStatus === "approved" && p.isActive === true;
+const approved = p => p?.approvalStatus === "approved" && p.isActive === true && ["admin", "student"].includes(p.role);
 const canHost = p => approved(p) && (p.role === "admin" || p.canCreateTests === true);
 const canJoin = p => approved(p) && p.role === "student";
 const pin = () => String(crypto.randomInt(100000, 1000000));

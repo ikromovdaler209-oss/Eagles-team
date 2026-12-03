@@ -78,18 +78,16 @@ async function call(method,route,{who=uid,role="student",body={},mime="audio/web
   let pendingError;await handler(req,res,e=>{pendingError=e;});if(pendingError)throw pendingError;
   return {status:res.statusCode,payload:res.payload};
 }
-let result=await call("post","/submissions",{body:{id,part:1,prompt:"Describe your home town",durationSeconds:12,consent:true}});
-assert.equal(result.status,201);
-assert.equal((await call("post","/submissions",{body:{id,part:1,prompt:"Describe your home town",durationSeconds:12,consent:true}})).status,201);
-assert.equal((await call("post","/submissions",{who:other,body:{id,part:1,prompt:"Describe your home town",durationSeconds:12,consent:true}})).status,403);
+assert.equal((await call("get","/config")).payload.recordingAvailable,false);
+assert.equal((await call("post","/submissions")).status,410);
+assert.equal((await call("put","/submissions/:id/audio",{body:dummyWebm})).status,410);
+assert.equal(dbDocs.size,0);
+dbDocs.set("speakingSubmissions/"+id,{uid,part:1,prompt:"Describe your home town",durationSeconds:12,
+  status:"pending_review",createdAt:{toDate:()=>new Date(1700000000000)},
+  asset:{assetId:"external-asset",publicId:`eagles-speaking/${uid}/${id}`,format:"webm"}});
 assert.equal((await call("get","/mine",{who:other})).payload.submissions.length,0);
 assert.equal((await call("get","/review-queue",{role:"student"})).status,403);
-assert.equal((await call("put","/submissions/:id/audio",{body:dummyWebm,mime:"audio/webm;codecs=opus"})).status,201);
-assert.equal(stored("speakingSubmissions/"+id).status,"pending_review");
-assert.equal((await call("put","/submissions/:id/audio",{body:dummyWebm})).status,200);
 assert.equal((await call("get","/submissions/:id/audio",{who:other})).status,403);
-assert.equal((await call("post","/submissions",{body:{id,part:1,prompt:"A different prompt",durationSeconds:12,consent:true}})).status,409);
-assert(!core.validMeta({id:[id],part:1,prompt:"Describe your town",durationSeconds:12,consent:true}));
 const playback=await call("get","/submissions/:id/audio",{who:uid});
 assert.match(playback.payload.url,/type=authenticated/);
 assert.match(playback.payload.url,/expires_at=/);
@@ -114,4 +112,4 @@ const page=(await call("get","/mine",{})).payload.submissions;
 assert.equal(page.length,100);assert.equal(page[0].prompt,"History 109");
 for(const file of ["speaking-recording.css","speaking-recording.js","speaking-review.html","speaking-review.css","speaking-review.js"]){assert(existsSync(new URL("../public/"+file,import.meta.url)));}
 for(const html of ["speaking.html","speaking-review.html","admin.html","student-dashboard.html"]){const code=readFileSync(new URL("../public/"+html,import.meta.url),"utf8");assert(!/<a\b[^>]*>\s*<button\b/i.test(code),html);}
-console.log("Speaking: formats, metadata, role guards, idempotency, upload, review, signed access and dashboard links PASS (mocked Firebase/Cloudinary)");
+console.log("Speaking: formats, metadata, role guards, retired upload endpoints, legacy review, signed access and dashboard links PASS (mocked Firebase/Cloudinary)");

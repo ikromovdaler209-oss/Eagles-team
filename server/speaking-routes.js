@@ -4,20 +4,8 @@ const rateLimit = require("express-rate-limit");
 const {FieldValue} = require("firebase-admin/firestore");
 const {db} = require("./firebase");
 const {authorize} = require("./live-lobby-routes");
-const {ID_RE,MAX_AUDIO_BYTES,normalizeMime,validMeta,validAudio,configured,privateDownloadUrl,publicSubmission} = require("./speaking-core");
-const {uploadAudio} = require("./speaking-storage");
+const {ID_RE, MAX_AUDIO_BYTES, privateDownloadUrl, publicSubmission} = require("./speaking-core");
 const router = express.Router();
-// Cap concurrent uploads before buffering request bodies on a small Render instance.
-let activeUploads = 0;
-function uploadSlot(req, res, next) {
-  if (activeUploads >= 6) return res.status(429).json({error:"Too many audio uploads. Please retry shortly."});
-  activeUploads++;
-  let released = false;
-  const release = () => {if (!released) {released=true;activeUploads--;}};
-  res.once("finish", release);
-  res.once("close", release);
-  next();
-}
 const submissions = db.collection("speakingSubmissions");
 router.use((req,res,next) => {res.set("Cache-Control","no-store");next();});
 router.use(authorize,rateLimit({windowMs:15*60*1000,limit:130,keyGenerator:req=>req.user.uid}));
@@ -25,7 +13,7 @@ function isAdmin(req) { return req.profile?.role === "admin"; }
 function isStudent(req) { return req.profile?.role === "student"; }
 function fail(res, status, error) {return res.status(status).json({error});}
 router.param("id", (req,res,next,id) => ID_RE.test(id) ? next() : fail(res,400,"Invalid recording ID"));
-router.get("/config",(req,res)=>res.json({recordingAvailable:configured(),maxSeconds:180,maxBytes:MAX_AUDIO_BYTES}));
+router.get("/config",(req,res)=>res.json({recordingAvailable:false,maxSeconds:180,maxBytes:MAX_AUDIO_BYTES}));
 // Existing projects keep their bounded legacy view while the optional indexes build.
 async function orderedPage(query, legacyQuery) {
   try { return await query.limit(100).get(); }
@@ -44,56 +32,11 @@ router.get("/mine",async(req,res,next)=>{
     res.json({submissions:rows});
   } catch(err){next(err);}
 });
-router.post("/submissions",async(req,res,next)=>{
-  if(!isStudent(req)) return fail(res,403,"Student account required");
-  if(!configured()) return fail(res,503,"Audio storage is not configured");
-  if(!validMeta(req.body)) return fail(res,400,"Invalid speaking answer metadata");
-  try {
-    const {id,part,prompt,durationSeconds}=req.body;
-    const ref=submissions.doc(id);
-    const data=await db.runTransaction(async tx=>{
-      const existing=await tx.get(ref);
-      if(existing.exists) return existing.data();
-      const user=[req.profile.firstName,req.profile.lastName].filter(Boolean).join(" ").trim();
-      const value={uid:req.user.uid,studentName:user.slice(0,145),studentEmail:req.user.email||"",part,prompt:prompt.trim(),durationSeconds,
-        status:"uploading",consentedAt:FieldValue.serverTimestamp(),createdAt:FieldValue.serverTimestamp()};
-      tx.create(ref,value);
-      return {...value};
-    });
-    if(data.uid!==req.user.uid) return fail(res,403,"Access denied");
-    if(data.part!==part || data.prompt!==prompt.trim() || data.durationSeconds!==durationSeconds) return fail(res,409,"Submission details have changed");
-    res.status(data.status==="uploading"?201:200).json({submission:publicSubmission(id,data)});
-  }catch(err){next(err);}
-});
-router.put("/submissions/:id/audio", uploadSlot, express.raw({type:["audio/webm","audio/mp4","audio/ogg"], limit:"12mb"}),async(req,res,next)=>{
-  if(!isStudent(req)) return fail(res,403,"Student account required");
-  if(!configured()) return fail(res,503,"Audio storage is not configured");
-  const mime=normalizeMime(req.get("content-type"));
-  if(!validAudio(req.body,mime)) return fail(res,415,"Invalid audio file or unsupported format (max 12 MB)");
-  try {
-    const ref=submissions.doc(req.params.id);
-    const snap=await ref.get();
-    if(!snap.exists) return fail(res,404,"Submission not found");
-    const current=snap.data();
-    if(current.uid!==req.user.uid) return fail(res,403,"Access denied");
-    if(["pending_review","reviewed"].includes(current.status)) return res.json({ok:true,status:current.status});
-    if(current.status!=="uploading") return fail(res,409,"Recording has already been submitted");
-    const stored=await uploadAudio(req.body,mime,req.user.uid,req.params.id);
-    const status=await db.runTransaction(async tx=>{
-      const latest=await tx.get(ref);
-      if(!latest.exists || latest.get("uid")!==req.user.uid) return null;
-      if(latest.get("status")!=="uploading") return latest.get("status");
-      tx.update(ref,{asset:stored,status:"pending_review",submittedAt:FieldValue.serverTimestamp()});
-      return "pending_review";
-    });
-    if(!["pending_review","reviewed"].includes(status)) return fail(res,409,"Submission changed");
-    res.status(201).json({ok:true,status});
-  }catch(err){
-    console.warn("[speaking-upload]",err.status||"storage-error");
-    if(err.status)return fail(res,err.status,err.message);
-    next(err);
-  }
-});
+function recordingRetired(_req, res) {
+  return fail(res, 410, "Speaking recordings are no longer collected");
+}
+router.post("/submissions", recordingRetired);
+router.put("/submissions/:id/audio", recordingRetired);
 router.get("/review-queue",async(req,res,next)=>{
   if(!isAdmin(req)) return fail(res,403,"Admin access required");
   try {

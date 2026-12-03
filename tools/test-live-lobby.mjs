@@ -164,6 +164,10 @@ r=await call("POST",`/${roomId}/close`,"student");assert.equal(r.statusCode,403)
 r=await call("POST",`/${roomId}/leave`,"student");assert.equal(r.statusCode,200);
 assert.equal(docs.get(`liveSessions/${roomId}`).participantCount,0);
 assert.deepEqual(Array.from(docs.get(`liveSessions/${roomId}`).aliases),[]);
+docs.set("users/teacher",approved);
+assert.equal((await call("GET",`/${roomId}`,"teacher")).statusCode,403);
+assert.equal((await call("POST",`/${roomId}/close`,"teacher")).statusCode,403);
+docs.set("users/teacher",teacher);
 r=await call("POST",`/${roomId}/close`,"teacher");assert.equal(r.statusCode,200);
 assert(!docs.has(`livePins/${pin}`));
 r=await call("POST","/join","student",{pin});assert.equal(r.statusCode,404);

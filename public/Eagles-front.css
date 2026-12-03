@@ -14,8 +14,9 @@
     --font-display: 'Poppins', sans-serif;
     --font-body: 'Inter', sans-serif;
 }
+#status[data-state="success"] { color: #17603b; }
+#status[data-state="error"] { color: #9c2030; }
 #status {
-    color: black;
     text-align: center;
 }
 * {
@@ -731,6 +732,17 @@ button:focus-visible {
     margin-bottom: 18px;
 }
  
+.teacher-doston {
+    background-image: url("images/1.jpg");
+}
+
+.teacher-initials {
+    display: grid;
+    place-items: center;
+    color: var(--navy);
+    font: 700 2.25rem var(--font-display);
+}
+
 .teacher-name {
     font-family: var(--font-display);
     font-size: 19px;
@@ -869,6 +881,9 @@ button:focus-visible {
     }
 }
  
+.course-detail-text.detail-flush { margin-left: 0; }
+.card-list.list-flush { margin-bottom: 0; }
+
 .directions-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
