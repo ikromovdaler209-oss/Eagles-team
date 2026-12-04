@@ -212,3 +212,7 @@ body{margin:0;background:#f6f6f4;color:#202024;font-family:Inter,system-ui,sans-
   .reading .reading-test-card,.reading .reading-progress-track span {transition:none;}
   .reading .reading-test-card:hover {transform:none;}
 }
+
+.reading-catalog-heading{flex-wrap:wrap}
+.reading-catalog-heading label{display:flex;align-items:center;gap:8px;font-weight:650}
+.reading-catalog-heading select{min-height:42px;font:inherit;padding:6px 10px;border:1px solid #c9c4c6;border-radius:8px;background:white;color:inherit}

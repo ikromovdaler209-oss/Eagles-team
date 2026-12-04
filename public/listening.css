@@ -81,3 +81,16 @@ body{margin:0;background:var(--listen-bg);color:var(--listen-ink);font-family:In
 @media(max-width:760px){.listening-workspace{grid-template-columns:1fr}.listening-audio-panel{border-right:0;border-bottom:1px solid var(--listen-border);padding:23px}.listening-audio-divider,.listening-audio-panel>h3,.listening-audio-panel>p:last-child{display:none}.listening-timer{margin-top:16px}}
 @media(max-width:560px){.listening-shell{width:min(100% - 24px,1216px);margin:20px auto 55px}.listening-hero{grid-template-columns:1fr;padding:26px;border-radius:18px}.listening-hero-art{display:none}.listening-hero h1{font-size:2.65rem}.listening-metrics{gap:16px;margin-top:26px}.listening-metrics div{flex:1;min-width:75px}.listening-metrics span{font-size:.68rem}.listening-preview{border-radius:17px;margin-top:18px}.listening-preview-top{display:block;padding:24px 20px 18px}.listening-preview-tag{margin-top:17px}.listening-section-tabs{gap:8px;padding:0 14px 16px}.listening-tab{padding:13px 11px}.listening-tab span{font-size:.83rem}.listening-tab small{font-size:.66rem}.listening-audio-panel{padding:20px}.listening-question-panel{padding:20px 17px}.listening-question-heading{flex-wrap:wrap}.listening-example-card{padding:17px}.listening-preview-bottom{align-items:stretch;flex-direction:column}.listening-return{width:100%}.listening-duration{font-size:.65rem}}
 @media(prefers-reduced-motion:reduce){.listening-tab,.listening-return{transition:none}}
+
+.listening-catalog{margin:24px 0;padding:clamp(18px,3vw,36px);background:white;border:1px solid var(--listen-border);border-radius:20px}
+.listening-catalog h2{margin:0 0 16px}
+.listening-controls{display:flex;align-items:end;flex-wrap:wrap;gap:12px}
+.listening-catalog label{display:grid;gap:5px;font-weight:650}
+.listening-catalog :is(input,select,textarea,button){font:inherit;border:1px solid var(--listen-border);border-radius:8px;padding:10px;background:white;color:inherit;min-width:0}
+.listening-catalog button{cursor:pointer;font-weight:650}
+.listening-catalog form:not([hidden]){display:grid;gap:12px;max-width:640px;margin:18px 0}
+#taskList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:14px}
+#taskList article{border:1px solid var(--listen-border);border-radius:12px;padding:16px;overflow-wrap:anywhere}
+#taskList strong,#taskList a{color:#912036}
+#taskList p{white-space:pre-line}
+#taskList button{margin-inline-start:10px}

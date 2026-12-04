@@ -30,7 +30,7 @@ class Ref{
 class Collection{
   constructor(path,predicate=()=>true,max=Infinity){this.path=path;this.predicate=predicate;this.max=max;}
   doc(id="auto"+(++sequence)){return new Ref(this.path+"/"+id);}
-  where(key,op,value){assert.equal(op,"==");return new Collection(this.path,d=>d[key]===value,this.max);}
+  where(key,op,value){assert.equal(op,"==");return new Collection(this.path,d=>this.predicate(d) && d[key]===value,this.max);}
   select(){return this;}
   limit(max){return new Collection(this.path,this.predicate,max);}
   async get(){const rows=[];for(const [path,d] of docs)if(path.startsWith(this.path+"/")&&!path.slice(this.path.length+1).includes("/")&&this.predicate(d))rows.push(await new Ref(path).get());return {docs:rows.slice(0,this.max)};}
@@ -48,7 +48,11 @@ async function call(method,path,id,uid="alice",body={},query={}){
   let out;await routes.get(method+path)({query,method:method.toUpperCase(),params:{id},user:{uid},profile:{role:uid==="admin"?"admin":"student",approvalStatus:"approved",isActive:true,canCreateTests:uid==="author"},body},{json:v=>out=JSON.parse(JSON.stringify(v))});return out;
 }
 await assert.rejects(call("put","/manage/:id","test","alice",original),/Access denied/);
-await call("put","/manage/:id","test","author",{...original,version:0});
+await assert.rejects(call("put","/manage/:id","test","author",{...original,version:0}),/CEFR/);
+await assert.rejects(call("put","/manage/:id","test","author",{...original,level:"D1",version:0}),/CEFR/);
+await call("put","/manage/:id","test","author",{...original,level:"B1",version:0});
+assert.deepEqual((await call("get","/catalog",null,"alice",{},{level:"B1"})).tests.map(t=>t.id),["test"]);
+assert.equal((await call("get","/catalog",null,"alice",{},{level:"C2"})).tests.length,0);
 await assert.rejects(call("get","/manage/:id","test","alice"),/Access denied/);
 const start=()=>call("post","/start/:id","test");
 const a=await start();assert.equal((await start()).id,a.id);assert(!JSON.stringify(a).includes('"keys"'));
@@ -99,7 +103,7 @@ for(const path of ["/manage","/catalog"]){
 }
 await assert.rejects(call("post","/start/:id",starterId,"newStudent"),/Test not found/);
 assert.equal((await call("get","/attempt/:id",inProgress.id,"bob")).title,managedStarter.title);
-await call("put","/manage/:id","temporary","author",{...original,version:0});
+await call("put","/manage/:id","temporary","author",{...original,level:"A2",version:0});
 await call("delete","/manage/:id","temporary","author",{version:1});
 assert(!docs.has("readingTests/temporary"));
 const second=await start();assert.notEqual(second.id,a.id);

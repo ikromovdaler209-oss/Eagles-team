@@ -3,13 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Preview the future IELTS Listening practice interface at Eagles Team.">
-  <title>IELTS Listening Preview | Eagles Team</title>
+  <meta name="description" content="Find Listening tasks by CEFR level.">
+  <title>IELTS Listening | Eagles Team</title>
   <script src="/site-nav-hint.js"></script>
   <link rel="stylesheet" href="site-nav.css">
   <link rel="stylesheet" href="listening.css">
   <script src="site-copy.js" defer></script>
   <script src="site-i18n.js" defer></script>
+  <script src="account-session.js" defer></script>
+  <script src="cefr.js" defer></script>
+  <script src="listening-catalog.js" defer></script>
   <script src="site-nav.js" defer></script>
   <script src="listening.js" defer></script>
 </head>
@@ -34,14 +37,8 @@
     <section class="listening-hero" aria-labelledby="listeningTitle">
       <div class="listening-hero-text">
         <p class="listening-eyebrow">EAGLES TEAM / IELTS PRACTICE</p>
-        <span class="listening-state">UI PREVIEW · NOT AN ACTIVE TEST</span>
         <h1 id="listeningTitle">IELTS Listening</h1>
-        <p class="listening-lead">Explore how Listening practice will look. Audio, marking and progress tracking will be added in a later update.</p>
-        <div class="listening-metrics" aria-label="Planned test format">
-          <div><strong>04</strong><span>Sections</span></div>
-          <div><strong>40</strong><span>Questions in a full test</span></div>
-          <div><strong>30:00</strong><span>Illustrative timer</span></div>
-        </div>
+        <p class="listening-lead">Find Listening tasks by CEFR level.</p>
       </div>
       <div class="listening-hero-art" aria-hidden="true">
         <div class="listening-headphone-outline">
@@ -60,6 +57,24 @@
       </div>
     </section>
 
+    <section class="listening-catalog" aria-labelledby="taskHeading">
+      <h2 id="taskHeading">Listening tasks</h2>
+      <div class="listening-controls">
+        <label>CEFR level <select id="taskFilter"></select></label>
+        <button type="button" id="newTask" hidden>Add Listening task</button>
+      </div>
+      <form id="taskEditor" hidden>
+        <label>Title <input name="title" required maxlength="150"></label>
+        <label>CEFR level <select name="level" required></select></label>
+        <label>Listening material (HTTPS link) <input name="url" type="url" required maxlength="2000"></label>
+        <label>Task instructions <textarea name="instructions" maxlength="2000" rows="3"></textarea></label>
+        <div class="listening-controls"><button type="submit">Save task</button><button type="button" id="cancelTask">Cancel</button></div>
+      </form>
+      <p id="taskNotice" role="status"></p>
+      <div id="taskList"></div>
+      <button type="button" id="moreTasks" hidden>Load more</button>
+    </section>
+
     <section class="listening-preview" aria-labelledby="workspaceTitle">
       <div class="listening-preview-top">
         <div>
@@ -67,7 +82,7 @@
           <h2 id="workspaceTitle">Get familiar with the exam layout</h2>
           <p>Choose a section to explore sample question layouts. This preview does not collect or save answers.</p>
         </div>
-        <span class="listening-preview-tag">Preview mode</span>
+        <span class="listening-preview-tag">UI PREVIEW · NOT AN ACTIVE TEST</span>
       </div>
 
       <div class="listening-section-tabs" role="tablist" aria-label="Listening sections">
@@ -132,7 +147,7 @@
         </div>
       </div>
     </section>
-    <p class="listening-footer-note">The full Listening experience is being prepared. No account data or test results are collected on this page.</p>
+
   </main>
 </body>
 </html>

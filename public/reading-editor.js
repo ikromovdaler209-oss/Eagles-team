@@ -31,6 +31,7 @@ const ReadingEditor=(()=>{
     }
   }
   async function persist(status){
+    if(!model.level && !model.version){show("Choose a CEFR level");return;}
     const r=await api("/manage/"+id,"PUT",{...model,status});model.version=r.version;model.status=status;show("Saved");draw();
   }
   function draw(){
@@ -38,7 +39,11 @@ const ReadingEditor=(()=>{
     root.replaceChildren(el("h2",t("Reading editor")),field("Title",input(model.title,v=>model.title=v)),
       field("Mode",select({practice:"Short practice",exam:"Academic exam"},model.mode,v=>{model.mode=v;if(v==="exam")model.minutes=60;draw();})));
     const minutes=input(model.minutes,v=>model.minutes=Number(v));minutes.type="number";minutes.min=1;minutes.max=60;minutes.disabled=model.mode==="exam";
-    root.append(field("Minutes",minutes));
+    const level=document.createElement("select");
+    Cefr.options(level,"Choose a CEFR level",model.level || "");
+    level.options[0].disabled=true;
+    level.onchange=()=>{model.level=level.value;};
+    root.append(field("CEFR level",level),field("Minutes",minutes));
     model.sections.forEach((s,i)=>{
       const card=box("paper reading-editor-passage");card.append(el("h3",t("Passage")+" "+(i+1)),field("Passage title",input(s.heading,v=>s.heading=v)),field("Passage",input(s.passage,v=>s.passage=v,true)));
       s.questions.forEach((q,j)=>card.append(questionForm(s,q,j)));
@@ -58,7 +63,7 @@ const ReadingEditor=(()=>{
           await api("/manage/"+r.id,"DELETE",{version:r.version});
           await open();
         }));
-      card.append(el("h3",r.title),el("p",t(r.status)),actions);
+      card.append(el("h3",r.title),el("p",t(r.status)+" · "+(r.level || t("Level not assigned"))),actions);
       root.append(card);
     }
   }

@@ -24,7 +24,7 @@ for (const href of ['reading.html','listening.html','Writing.html','speaking.htm
   assert.ok(existsSync(new URL(`../public/${href}`, import.meta.url)), `Missing target ${href}`);
 }
 assert.equal((practice.match(/class="card skill-card"/g) || []).length, 4);
-assert.match(practice, /Preview mode/);
+assert.match(practice, /Find Listening tasks by CEFR level/);
 assert.match(practice, /Question practice/);
 assert.match(dashboard, /href="listening\.html"/);
 assert.match(dashboard, /Listening is currently a preview/);

@@ -7,7 +7,8 @@ const {canHost, validId} = require("./live-lobby-core");
 const {cleanTest, publicSections, grade, fail} = require("./reading-core");
 const {builtIns, getBuiltIn} = require("./reading-practice-content");
 const tests = db.collection("readingTests"), attempts = db.collection("readingAttempts");
-const listFields = ["title","mode","minutes","count","status","version"];
+const {isLevel} = require("./cefr");
+const listFields = ["level","title","mode","minutes","count","status","version"];
 async function builtInRows() {
   const refs = [...builtIns.keys()].map(id => tests.doc(id));
   const overrides = await db.getAll(...refs, {fieldMask:listFields});
@@ -24,11 +25,15 @@ function own(req,test) {
   editor(req);
   if (req.profile.role !== "admin" && test.owner !== req.user.uid) fail(403,"Access denied");
 }
-const meta = (id,t) => ({id,title:t.title,mode:t.mode,minutes:t.minutes,count:t.count,status:t.status,version:t.version});
+const meta = (id,t) => ({id,level:t.level || null,title:t.title,mode:t.mode,minutes:t.minutes,count:t.count,status:t.status,version:t.version});
 router.get("/catalog", async (req,res) => {
+  const level = req.query?.level;
+  if (level !== undefined && !isLevel(level)) fail(400,"Choose a CEFR level");
+  let published = tests.where("status","==","published");
+  if (level) published = published.where("level","==",level);
   const [defaults, snap] = await Promise.all([builtInRows(),
-    tests.where("status","==","published").select(...listFields).limit(LIST_LIMIT+1).get()]);
-  res.json({tests:[...defaults.filter(t => t.status === "published"), ...snap.docs.filter(d => !builtIns.has(d.id)).slice(0,LIST_LIMIT).map(d => meta(d.id,d.data()))], editor:canHost(req.profile), limited:snap.docs.length>LIST_LIMIT});
+    published.select(...listFields).limit(LIST_LIMIT+1).get()]);
+  res.json({tests:[...defaults.filter(t => t.status === "published" && (!level || t.level === level)), ...snap.docs.filter(d => !builtIns.has(d.id)).slice(0,LIST_LIMIT).map(d => meta(d.id,d.data()))], editor:canHost(req.profile), limited:snap.docs.length>LIST_LIMIT});
 });
 router.get("/manage", async (req,res) => {
   editor(req);
@@ -60,7 +65,10 @@ router.put("/manage/:id", async (req,res) => {
     if (current) own(req,current);
     const version = current?.version || 0;
     if (version !== req.body.version) fail(409,"Test changed. Reopen the editor.");
-    tx.set(ref,{...test,owner:current?.owner || req.user.uid,version:version+1});
+    const level = req.body.level === undefined ? current?.level : req.body.level;
+    if ((!current || level != null) && !isLevel(level)) fail(400,"Choose a CEFR level");
+    if (current?.level && !level) fail(400,"Choose a CEFR level");
+    tx.set(ref,{...test,...(level ? {level} : {}),owner:current?.owner || req.user.uid,version:version+1});
   });
   res.json({version:req.body.version+1});
 });

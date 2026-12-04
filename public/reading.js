@@ -83,19 +83,30 @@ const Reading = (() => {
     root.replaceChildren(el("h2",data.title),bar,tab,split,box("numbers"),finish);
     renderQuestion();interval=setInterval(tick,500);tick();
   }
+  let catalogLevel="";
   async function catalog(){
-    const data=await api("/catalog");root.dataset.view="catalog";root.replaceChildren();show("");
+    const data=await api("/catalog"+(catalogLevel?"?level="+catalogLevel:""));root.dataset.view="catalog";root.replaceChildren();show("");
     const heading=box("reading-catalog-heading");heading.append(el("h2",t("Reading tests")));
+    const label=el("label",t("CEFR level")+" "), filter=el("select");
+    Cefr.options(filter,"All levels",catalogLevel);
+    filter.onchange=async()=>{
+      const previous=catalogLevel;
+      catalogLevel=filter.value;filter.disabled=true;
+      try{await catalog();root.querySelector(".reading-catalog-heading select")?.focus();}
+      catch(e){catalogLevel=previous;filter.value=previous;filter.disabled=false;error(e);}
+    };
+    label.append(filter);heading.append(label);
     if(data.editor){const manage=button("Manage Reading tests",()=>ReadingEditor.open());manage.classList.add("reading-manage-button");heading.append(manage);}
     root.append(heading);
     const grid=box("reading-catalog-grid");
     for(const item of data.tests){
       const card=box("item reading-test-card");
-      const marker=el("span",String(item.minutes)+" "+t("minutes"));marker.className="reading-test-tag";
+      const marker=el("span",item.level || t("Level not assigned"));marker.className="reading-test-tag";
       const metadata=el("p",item.count+" "+t("questions")+" · "+item.minutes+" "+t("minutes"));metadata.className="reading-test-meta";
       card.append(marker,el("h3",item.title),metadata,button("Start or resume",async()=>openAttempt(await api("/start/"+item.id,"POST",{})),"primary"));
       grid.append(card);
     }
+    if(!data.tests.length)grid.append(el("p",t("No tasks for this level.")));
     root.append(grid);
   }
   document.addEventListener("visibilitychange",()=>{
