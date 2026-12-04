@@ -756,6 +756,8 @@ Object.assign(window.eaglesCopy, {
   "Missed or incorrect":["Пропущено или неверно","Javobsiz yoki noto‘g‘ri"],"percentage points":["п. п.","foiz bandi"],
   "Unable to load or save. Try again.":["Не удалось загрузить или сохранить данные. Повторите попытку.","Yuklash yoki saqlash amalga oshmadi. Qayta urining."],
   "Check the test fields":["Проверьте заголовки, вопросы и ключи ответов.","Sarlavhalar, savollar va javob kalitlarini tekshiring."],
+  "Delete this Reading test? Existing attempts and results will be kept.":["Удалить этот тест Reading? Начатые попытки и результаты сохранятся.","Ushbu Reading testini o‘chirasizmi? Boshlangan urinishlar va natijalar saqlanadi."],
+  "Delete test":["Удалить тест","Testni o‘chirish"],
   "Test changed. Reopen the editor.":["Тест изменён. Откройте редактор заново.","Test o‘zgardi. Muharrirni qayta oching."],
   "Attempt changed in another tab. Reload.":["Попытка изменена в другой вкладке. Обновите страницу.","Urinish boshqa varaqda o‘zgardi. Sahifani yangilang."],
   "Reading service unavailable":["Сервис чтения временно недоступен.","O‘qish xizmati vaqtincha ishlamayapti."],

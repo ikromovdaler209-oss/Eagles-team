@@ -73,7 +73,7 @@ router.post("/", roomCreationLimiter, async (req, res, next) => {
         const [quiz, occupied] = await Promise.all([tx.get(quizRef), tx.get(pinRef)]);
         const builtIn = reading ? require("./reading-practice-content").getBuiltIn(quizRef.id) : null;
         if (!quiz.exists && !builtIn) return {error: 404, message: "Test not found"};
-        const data = builtIn || quiz.data();
+        const data = quiz.data() || builtIn;
         const owner = reading ? data.owner : data.creatorUid;
         if (!builtIn && req.profile.role !== "admin" && owner !== req.user.uid)
           return {error: 403, message: "Only the test owner can host"};

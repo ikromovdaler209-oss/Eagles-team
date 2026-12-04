@@ -35,17 +35,17 @@ class Collection{
   limit(max){return new Collection(this.path,this.predicate,max);}
   async get(){const rows=[];for(const [path,d] of docs)if(path.startsWith(this.path+"/")&&!path.slice(this.path.length+1).includes("/")&&this.predicate(d))rows.push(await new Ref(path).get());return {docs:rows.slice(0,this.max)};}
 }
-const db={collection:p=>new Collection(p),getAll:(...refs)=>Promise.all(refs.map(r=>r.get())),async runTransaction(fn){
+const db={collection:p=>new Collection(p),getAll:(...refs)=>Promise.all(refs.filter(r=>r instanceof Ref).map(r=>r.get())),async runTransaction(fn){
   const writes=[];const set=(r,d)=>writes.push(()=>docs.set(r.path,structuredClone(d)));
-  const value=await fn({get:r=>r.get(),set,create:(r,d)=>{assert(!docs.has(r.path));set(r,d);},update:(r,d)=>writes.push(()=>Object.assign(docs.get(r.path),structuredClone(d)))});
+  const value=await fn({get:r=>r.get(),set,delete:r=>writes.push(()=>docs.delete(r.path)),create:(r,d)=>{assert(!docs.has(r.path));set(r,d);},update:(r,d)=>writes.push(()=>Object.assign(docs.get(r.path),structuredClone(d)))});
   writes.forEach(f=>f());return value;
 }};
 const router={use(){},param(){}};
-for(const method of ["get","put","post"])router[method]=(path,fn)=>routes.set(method+path,fn);
+for(const method of ["get","put","post","delete"])router[method]=(path,fn)=>routes.set(method+path,fn);
 const mocks={express:{Router:()=>router},"express-rate-limit":()=>()=>{},"./firebase":{db},"./live-lobby-routes":{authorize(){}}};
 vm.runInNewContext(readFileSync(new URL("../server/reading-routes.js",import.meta.url),"utf8"),{require:key=>mocks[key]||require(key),module:{exports:{}},console,Date});
-async function call(method,path,id,uid="alice",body={}){
-  let out;await routes.get(method+path)({method:method.toUpperCase(),params:{id},user:{uid},profile:{role:uid==="admin"?"admin":"student",approvalStatus:"approved",isActive:true,canCreateTests:uid==="author"},body},{json:v=>out=JSON.parse(JSON.stringify(v))});return out;
+async function call(method,path,id,uid="alice",body={},query={}){
+  let out;await routes.get(method+path)({query,method:method.toUpperCase(),params:{id},user:{uid},profile:{role:uid==="admin"?"admin":"student",approvalStatus:"approved",isActive:true,canCreateTests:uid==="author"},body},{json:v=>out=JSON.parse(JSON.stringify(v))});return out;
 }
 await assert.rejects(call("put","/manage/:id","test","alice",original),/Access denied/);
 await call("put","/manage/:id","test","author",{...original,version:0});
@@ -78,6 +78,30 @@ for(const id of ["cooling-streets","library-of-things"]){
   assert.equal(finished.result.correct,9);
 }
 await assert.rejects(call("put","/manage/:id","cooling-streets","author",{...original,version:0}),/Access denied/);
+const managed = await call("get","/manage",null,"admin");
+assert.deepEqual(managed.map(t=>t.id),available.tests.map(t=>t.id));
+assert.deepEqual((await call("get","/manage",null,"author")).map(t=>t.id),["test"]);
+const starterId="shade-experiment";
+const managedStarter=await call("get","/manage/:id",starterId,"admin");
+const inProgress=await call("post","/start/:id",starterId,"bob");
+await call("put","/manage/:id",starterId,"admin",{...managedStarter,title:"Updated title",status:"draft"});
+assert(!(await call("get","/catalog",null)).tests.some(t=>t.id===starterId));
+await call("put","/manage/:id",starterId,"admin",{...managedStarter,title:"Updated title",version:2});
+const liveList=await call("get","/manage",null,"author",{},{live:"1"});
+assert.deepEqual(liveList.filter(t=>t.id===starterId).map(t=>t.title),["Updated title"]);
+assert.equal((await call("post","/start/:id",starterId,"alice")).title,"Updated title");
+await assert.rejects(call("delete","/manage/:id",starterId,"author",{version:3}),/Access denied/);
+await assert.rejects(call("delete","/manage/:id",starterId,"admin",{version:2}),/Test changed/);
+await call("delete","/manage/:id",starterId,"admin",{version:3});
+for(const path of ["/manage","/catalog"]){
+  const list=await call("get",path,null,"admin");
+  assert(!(list.tests||list).some(t=>t.id===starterId));
+}
+await assert.rejects(call("post","/start/:id",starterId,"newStudent"),/Test not found/);
+assert.equal((await call("get","/attempt/:id",inProgress.id,"bob")).title,managedStarter.title);
+await call("put","/manage/:id","temporary","author",{...original,version:0});
+await call("delete","/manage/:id","temporary","author",{version:1});
+assert(!docs.has("readingTests/temporary"));
 const second=await start();assert.notEqual(second.id,a.id);
 const submitted=await call("put","/attempt/:id",second.id,"alice",{submit:true,revision:0,answers:["","",""]});
 assert.equal(submitted.result.skipped,3);

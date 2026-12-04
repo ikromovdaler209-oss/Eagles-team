@@ -7,7 +7,13 @@ const {canHost, validId} = require("./live-lobby-core");
 const {cleanTest, publicSections, grade, fail} = require("./reading-core");
 const {builtIns, getBuiltIn} = require("./reading-practice-content");
 const tests = db.collection("readingTests"), attempts = db.collection("readingAttempts");
-const builtInMeta = () => [...builtIns].map(([id,test]) => meta(id,test));
+const listFields = ["title","mode","minutes","count","status","version"];
+async function builtInRows() {
+  const refs = [...builtIns.keys()].map(id => tests.doc(id));
+  const overrides = await db.getAll(...refs, {fieldMask:listFields});
+  return overrides.map(d => meta(d.id, d.data() || getBuiltIn(d.id)))
+    .filter(row => row.status !== "deleted");
+}
 const LIST_LIMIT = 500;
 const HISTORY_LIMIT = 1000;
 router.use((_req,res,next) => { res.set("Cache-Control","no-store"); next(); });
@@ -20,35 +26,59 @@ function own(req,test) {
 }
 const meta = (id,t) => ({id,title:t.title,mode:t.mode,minutes:t.minutes,count:t.count,status:t.status,version:t.version});
 router.get("/catalog", async (req,res) => {
-  const snap = await tests.where("status","==","published").select("title","mode","minutes","count","status","version").limit(LIST_LIMIT+1).get();
-  res.json({tests:[...builtInMeta(), ...snap.docs.slice(0,LIST_LIMIT).map(d => meta(d.id,d.data()))], editor:canHost(req.profile), limited:snap.docs.length>LIST_LIMIT});
+  const [defaults, snap] = await Promise.all([builtInRows(),
+    tests.where("status","==","published").select(...listFields).limit(LIST_LIMIT+1).get()]);
+  res.json({tests:[...defaults.filter(t => t.status === "published"), ...snap.docs.filter(d => !builtIns.has(d.id)).slice(0,LIST_LIMIT).map(d => meta(d.id,d.data()))], editor:canHost(req.profile), limited:snap.docs.length>LIST_LIMIT});
 });
 router.get("/manage", async (req,res) => {
   editor(req);
   const query = req.profile.role === "admin" ? tests : tests.where("owner","==",req.user.uid);
-  const rows = await query.select("title","mode","minutes","count","status","version").limit(LIST_LIMIT+1).get();
-  const list = rows.docs.slice(0,LIST_LIMIT).map(d => meta(d.id,d.data()));
+  const live = req.query?.live === "1";
+  const [defaults, rows] = await Promise.all([
+    live || req.profile.role === "admin" ? builtInRows() : [],
+    query.select(...listFields).limit(LIST_LIMIT+1).get()
+  ]);
+  const list = [...defaults, ...rows.docs.filter(d => !builtIns.has(d.id)).slice(0,LIST_LIMIT).map(d => meta(d.id,d.data()))];
   if (rows.docs.length>LIST_LIMIT) res.set("X-Results-Limited","true");
-  res.json(req.query?.live === "1" ? [...builtInMeta(), ...list.filter(t => t.status === "published")] : list);
+  res.json(live ? list.filter(t => t.status === "published") : list);
 });
 router.get("/manage/:id", async (req,res) => {
-  const t = (await tests.doc(req.params.id).get()).data();
-  if (!t) fail(404,"Test not found");
+  editor(req);
+  if (builtIns.has(req.params.id) && req.profile.role !== "admin") fail(403,"Access denied");
+  const t = (await tests.doc(req.params.id).get()).data() || getBuiltIn(req.params.id);
+  if (!t || t.status === "deleted") fail(404,"Test not found");
   own(req,t); res.json(t);
 });
 router.put("/manage/:id", async (req,res) => {
   editor(req);
   const id = req.params.id;
-  if (getBuiltIn(id)) fail(403,"Access denied");
+  if (getBuiltIn(id) && req.profile.role !== "admin") fail(403,"Access denied");
   const test = cleanTest(req.body), ref = tests.doc(id);
   await db.runTransaction(async tx => {
-    const current = (await tx.get(ref)).data();
+    const current = (await tx.get(ref)).data() || getBuiltIn(id);
+    if (current?.status === "deleted") fail(404,"Test not found");
     if (current) own(req,current);
     const version = current?.version || 0;
     if (version !== req.body.version) fail(409,"Test changed. Reopen the editor.");
     tx.set(ref,{...test,owner:current?.owner || req.user.uid,version:version+1});
   });
   res.json({version:req.body.version+1});
+});
+router.delete("/manage/:id", async (req,res) => {
+  editor(req);
+  const id = req.params.id, ref = tests.doc(id);
+  await db.runTransaction(async tx => {
+    const builtin = getBuiltIn(id);
+    const test = (await tx.get(ref)).data() || builtin;
+    if (!test || test.status === "deleted") fail(404,"Test not found");
+    own(req,test);
+    if (builtin && req.profile.role !== "admin") fail(403,"Access denied");
+    if (req.body?.version !== test.version) fail(409,"Test changed. Reopen the editor.");
+    // A marker prevents bundled content from returning on the next deployment.
+    if (builtin) tx.set(ref,{owner:"system",status:"deleted",version:test.version+1});
+    else tx.delete(ref);
+  });
+  res.json({ok:true});
 });
 function summary(a) {
   return {title:a.title,testId:a.testId,completed:a.completed,correct:a.result.correct,
@@ -75,7 +105,7 @@ router.post("/start/:id", async (req,res) => {
       const ref = attempts.doc(current.id), a = (await tx.get(ref)).data();
       if (a && !a.completed) { if (Date.now() >= a.deadline) finish(tx,ref,a,Date.now()); return view(ref.id,a); }
     }
-    const t = getBuiltIn(id) || (await tx.get(tests.doc(id))).data();
+    const t = (await tx.get(tests.doc(id))).data() || getBuiltIn(id);
     if (!t || t.status !== "published") fail(404,"Test not found");
     const a = {uid,owner:t.owner,testId:id,version:t.version,title:t.title,sections:t.sections,
       deadline:Date.now()+t.minutes*60000,answers:Array(t.count).fill(""),revision:0,completed:null};

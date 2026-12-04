@@ -50,7 +50,17 @@ const ReadingEditor=(()=>{
   async function open(){
     const rows=await api("/manage");show("");root.dataset.view="manage";root.replaceChildren(el("h2",t("Manage Reading tests")+" · "+rows.length));
     const bar=box("row");bar.append(button("New Reading test",()=>{id=crypto.randomUUID();model={title:"",minutes:10,mode:"practice",sections:[section()],version:0};draw();},"primary"),button("Reading statistics",stats),button("Reading tests",Reading.catalog));root.append(bar);
-    for(const r of rows){const card=box("item");card.append(el("h3",r.title),el("p",t(r.status)),button("Edit",async()=>{model=await api("/manage/"+r.id);id=r.id;draw();}));root.append(card);}
+    for(const r of rows){
+      const card=box("item"), actions=box("row");
+      actions.append(button("Edit",async()=>{model=await api("/manage/"+r.id);id=r.id;draw();}),
+        button("Delete test",async()=>{
+          if(!confirm(r.title+" — "+t("Delete this Reading test? Existing attempts and results will be kept.")))return;
+          await api("/manage/"+r.id,"DELETE",{version:r.version});
+          await open();
+        }));
+      card.append(el("h3",r.title),el("p",t(r.status)),actions);
+      root.append(card);
+    }
   }
   async function stats(){
     const {groups,people,limited}=await api("/statistics");root.dataset.view="statistics";root.replaceChildren(el("h2",t("Reading statistics")),button("Manage Reading tests",open));

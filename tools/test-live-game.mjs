@@ -268,6 +268,13 @@ assert.equal(contentRoom.statusCode,201);
 assert.equal(docs.get("liveSessions/"+contentRoom.body.roomId).questionCount,9);
 assert.equal(docs.get("liveSessions/"+contentRoom.body.roomId).sectionCount,1);
 assert.equal((await call("POST","/","student",{mode:"reading",quizId:"library-of-things"})).statusCode,403);
+const defaultReading = require("../server/reading-practice-content.js").getBuiltIn("cooling-streets");
+docs.set("readingTests/cooling-streets",{...defaultReading,title:"Revised passage"});
+const revisedRoom = await call("POST","/","teacher",{mode:"reading",quizId:"cooling-streets"});
+assert.equal(docs.get("liveSessions/"+revisedRoom.body.roomId).quizTitle,"Revised passage");
+docs.set("readingTests/cooling-streets",{status:"deleted",owner:"system",version:3});
+assert.equal((await call("POST","/","teacher",{mode:"reading",quizId:"cooling-streets"})).statusCode,409);
+assert.equal(docs.get("liveSessions/"+contentRoom.body.roomId).quizTitle,defaultReading.title);
 // Exercise both advances and the shared result archive through the real routes.
 const sample=readingModule.exports.starter;
 docs.set("readingTests/class-reading",{...sample,owner:"teacher",sections:[...sample.sections,...sample.sections],count:6});
