@@ -33,7 +33,6 @@ const fail=(res,code,message)=>res.status(code).json({error:message});
 const roomId=(req,res,next)=>validId(req.params.id)?next():fail(res,400,"Invalid room ID");
 const roomRef=id=>rooms.doc(id);
 const participantRef=(ref,uid)=>ref.collection("participants").doc(uid);
-const emptyBody=body=>!body || (typeof body==="object"&&!Array.isArray(body)&&Object.keys(body).length===0);
 const validKeys=(body,keys)=>body&&typeof body==="object"&&!Array.isArray(body)&&Object.keys(body).every(key=>keys.includes(key));
 
 // Each participant is archived in their own transaction. A restart between two
@@ -91,16 +90,44 @@ async function sweepExpired(){
   }finally{sweepActive=false;}
 }
 
+router.get("/topics", (req,res)=>{
+  if(req.profile.role!=="admin")return fail(res,403,"Admin access required");
+  res.json({task1:prompts.task1.map(item=>item.text),task2:prompts.task2});
+});
+
+// Query by owner so existing rooms also appear on a new browser or device.
+router.get("/rooms",async(req,res,next)=>{
+  if(!canHost(req.profile))return fail(res,403,"Host access required");
+  const after=req.query?.after;
+  if(after!==undefined && !validId(after))return fail(res,400,"Invalid room cursor");
+  try{
+    let query=rooms.where("hostUid","==",req.user.uid).orderBy("__name__");
+    if(after)query=query.startAfter(after);
+    const snapshot=await query.limit(31).get();
+    const items=snapshot.docs.slice(0,30).map(doc=>{
+      const room=doc.data();
+      return {id:doc.id,pin:room.pin,status:publicRoom(room,true).status,
+        createdAtMs:room.createdAtMs,participantCount:room.participantCount};
+    });
+    res.json({items,next:snapshot.docs.length>30?items.at(-1).id:null});
+  }catch(error){next(error);}
+});
+
 router.post("/rooms",rateLimit({windowMs:15*60*1000,limit:10,
   standardHeaders:"draft-7",legacyHeaders:false,keyGenerator:req=>req.user.uid}),async(req,res,next)=>{
   if(!canHost(req.profile))return fail(res,403,"Test creation permission required");
-  if(!emptyBody(req.body))return fail(res,400,"Unexpected room settings");
+  const settings=req.body ?? {};
+  if(!validKeys(settings,["task1","task2"]))return fail(res,400,"Unexpected room settings");
+  if(Object.keys(settings).length && req.profile.role!=="admin")return fail(res,403,"Admin access required");
+  const selectedOne=prompts.task1.find(item=>item.text===settings.task1);
+  if(("task1" in settings && !selectedOne) || ("task2" in settings && !prompts.task2.includes(settings.task2)))
+    return fail(res,400,"Choose a topic from the list");
+  const one=selectedOne || prompts.task1[crypto.randomInt(prompts.task1.length)];
+  const two=settings.task2 ?? prompts.task2[crypto.randomInt(prompts.task2.length)];
   try{
     for(let i=0;i<12;i++){
       const id=crypto.randomUUID(),code=pin(),now=Date.now();
       const ref=roomRef(id),pinRef=pins.doc(code);
-      const one=prompts.task1[crypto.randomInt(prompts.task1.length)];
-      const two=prompts.task2[crypto.randomInt(prompts.task2.length)];
       const result=await db.runTransaction(async tx=>{
         const old=await tx.get(pinRef);
         if(old.exists && old.data().expiresAtMs>now)return false;

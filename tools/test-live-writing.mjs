@@ -28,6 +28,7 @@ class Collection{
   constructor(path,filters=[],cap=Infinity){Object.assign(this,{path,filters,cap});}
   doc(id){return new Ref(`${this.path}/${id}`);}
   where(key,operator,value){return new Collection(this.path,[...this.filters,{key,operator,value}],this.cap);}
+  orderBy(field){assert.equal(field,"__name__");return this;}
   limit(cap){return new Collection(this.path,this.filters,cap);}
   async get(){
     const docs=[...store.keys()].filter(key=>key.startsWith(this.path+'/')&&!key.substring(this.path.length+1).includes('/'))
@@ -135,6 +136,24 @@ const groupHost=(await call('get','/:id',{uid:'admin',params:{id:groupRoom.roomI
 assert.equal(groupHost.roster.length,2);
 assert(!JSON.stringify(groupHost).includes('First writer draft'));
 assert(!JSON.stringify(groupHost).includes('Second writer draft'));
+const catalog=(await call('get','/topics',{uid:'admin'})).data;
+const settings={task1:catalog.task1[1],task2:catalog.task2[2]};
+assert.equal((await call('get','/topics',{uid:'student'})).code,403);
+assert.equal((await call('get','/rooms',{uid:'student'})).code,403);
+assert.equal((await call('post','/rooms',{uid:'teacher',body:settings})).code,403);
+assert.equal((await call('post','/rooms',{uid:'admin',body:{task2:'unknown topic'}})).code,400);
+const newRoom=(await call('post','/rooms',{uid:'admin',body:settings})).data;
+const chosen=(await call('get','/:id',{uid:'admin',params:{id:newRoom.roomId}})).data.room;
+assert.equal(chosen.task1Prompt,settings.task1);
+assert.equal(chosen.task1Image,require('../server/writing-prompts.json').task1[1].image);
+assert.equal(chosen.task2Prompt,settings.task2);
+const dashboard=(await call('get','/rooms',{uid:'admin'})).data;
+assert(dashboard.items.some(room=>room.id===groupRoom.roomId && room.status==='active'));
+assert(dashboard.items.some(room=>room.id===newRoom.roomId && room.status==='lobby'));
+assert(!dashboard.items.some(item=>item.id===room.roomId));
+const resumed=(await call('get','/:id',{params:{id:groupRoom.roomId}})).data;
+assert.equal(resumed.draft.task1Text,'First writer draft');
+assert.equal(resumed.room.endsAtMs,groupHost.room.endsAtMs);
 await call('post','/:id/submit',{uid:'outsider',params:{id:groupRoom.roomId},body:{revision:2,task1Text:'Second final response',task2Text:'Second final essay'}});
 now+=day+1000;
 const groupRef=`liveWritingRooms/${groupRoom.roomId}`;

@@ -22,15 +22,28 @@
     </section>
     <p id="liveWritingMessage" class="writing-notice" role="status" aria-live="polite">Verifying your account…</p>
     <section id="liveWritingHome" class="live-writing-lobby" hidden>
-      <div class="live-writing-panel"><h2 data-lw="joinTitle">Join a classroom</h2><p data-lw="joinDesc">Ask your teacher for the six-digit room PIN.</p>
+      <div class="live-writing-panel" id="liveWritingJoinPanel"><h2 data-lw="joinTitle">Join a classroom</h2><p data-lw="joinDesc">Ask your teacher for the six-digit room PIN.</p>
         <form id="liveWritingJoinForm"><label for="liveWritingPin" data-lw="roomPin">Room PIN</label>
           <div class="live-writing-form-row"><input id="liveWritingPin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" placeholder="000000" required><button class="writing-primary" type="submit" data-lw="joinButton">Join room</button></div>
         </form></div>
       <div class="live-writing-panel" id="liveWritingHostPanel" hidden><h2 data-lw="hostTitle">Host Live Writing</h2><p data-lw="hostDesc">Start a shared IELTS Writing practice for your students. The room opens with one PIN.</p>
+        <div id="liveWritingTopics" hidden>
+          <label for="topicOne">Task 1</label><select id="topicOne"></select><p id="topicOneText"></p>
+          <label for="topicTwo">Task 2</label><select id="topicTwo"></select><p id="topicTwoText"></p>
+          <button id="retryTopics" type="button" class="writing-secondary" data-lw="retry" hidden>Retry</button>
+        </div>
         <button type="button" class="writing-primary" id="liveWritingCreate" data-lw="createButton">Create classroom</button></div>
+      <section id="hostRooms" class="live-writing-panel" hidden>
+        <h2 data-lw="myRooms">My classrooms</h2>
+        <ul id="hostRoomList"></ul><p id="hostRoomNotice" role="status"></p>
+        <button type="button" class="writing-secondary" id="hostRoomMore" data-lw="more" hidden>Load more</button>
+      </section>
     </section>
     <section id="liveWritingRoom" class="live-writing-lobby" hidden>
       <div class="live-writing-panel"><div class="live-writing-overview"><div><p class="writing-eyebrow">CLASSROOM</p><h2 id="liveWritingRoomStatus">Waiting</h2><p id="liveWritingRoomHint">Share the PIN and prepare to begin.</p></div><div class="live-writing-pin"><small>ROOM PIN</small><strong id="liveWritingRoomPin">—</strong></div></div>
+        <details id="hostRoomTopics" hidden><summary data-lw="roomTopics">Room topics</summary>
+          <strong>Task 1</strong><p id="hostPromptOne"></p><strong>Task 2</strong><p id="hostPromptTwo"></p>
+        </details>
         <div class="live-writing-roster"><strong id="liveWritingCount">0 participants</strong><p id="liveWritingHostSummary" class="live-writing-host-summary" hidden></p><ul id="liveWritingRoster"></ul></div>
         <div class="live-writing-actions"><button type="button" class="writing-primary" id="liveWritingStart" data-lw="startButton" hidden>Start 60-minute exam</button>
           <button type="button" class="writing-secondary" id="liveWritingClose" data-lw="closeButton" hidden>Close waiting room</button>

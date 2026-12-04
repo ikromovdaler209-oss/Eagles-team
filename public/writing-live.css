@@ -18,3 +18,9 @@
 @media(max-width:600px){.live-writing-page .writing-hero{align-items:flex-start}.live-writing-lobby{display:block}.live-writing-panel+.live-writing-panel{margin-top:16px}.live-writing-form-row button{flex:1 1 130px}.live-writing-actions button{width:100%}}
 
 .live-writing-host-summary{font-size:13px;line-height:1.5;color:#586679;margin:8px 0;overflow-wrap:anywhere}
+
+#liveWritingTopics select{width:100%;min-height:44px;padding:8px;border:1px solid #c8d0db;border-radius:8px;background:white;font:inherit}
+#liveWritingTopics p{margin:6px 0 16px;overflow-wrap:anywhere}
+#hostRooms{grid-column:1/-1}
+#hostRoomList{list-style:none;padding:0;display:grid;gap:8px}
+#hostRoomList button{max-width:100%;text-align:start;white-space:normal}

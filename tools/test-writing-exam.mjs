@@ -83,6 +83,11 @@ const draft={attemptId:started.id,revision:1,task1Text:'One two three',task2Text
 assert.equal((await call('patch','/draft',{body:draft})).data.revision,1);
 assert.equal((await call('patch','/draft',{body:{...draft,task1Text:'older'}})).data.revision,1);
 assert.equal(docMap.get('writingActive/'+student).task1Text,'One two three');
+const resumed=(await call('get','/session')).data.session;
+assert.equal(resumed.id,started.id);
+assert.equal(resumed.endsAtMs,started.endsAtMs);
+assert.equal(resumed.task1Text,draft.task1Text);
+assert.equal(resumed.task2Text,draft.task2Text);
 assert.equal((await call('get','/admin/submissions')).status,403);
 let done=await call('post','/submit',{body:{attemptId:started.id,draft:{...draft,revision:2,task2Text:'Updated essay'}}});
 assert.equal(done.data.ok,true);

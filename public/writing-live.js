@@ -5,8 +5,8 @@
   const answers=[el("liveWritingAnswer1"),el("liveWritingAnswer2")];
   const tr=(en,ru,uz)=>({ru,uz})[document.documentElement.lang]||en;
   const copy={
-    ru:{back:"← Назад к практике",title:"IELTS Writing — в прямом эфире",intro:"Подключитесь к группе по PIN-коду. На Task 1 и Task 2 даётся 60 минут; ваши ответы поступят администраторам на проверку.",time:"ОСТАЛОСЬ",joinTitle:"Присоединиться к группе",joinDesc:"Попросите у преподавателя шестизначный PIN-код.",roomPin:"PIN-код комнаты",joinButton:"Войти",hostTitle:"Организовать Live Writing",hostDesc:"Создайте общую Writing-практику для студентов с единым PIN-кодом.",createButton:"Создать комнату",startButton:"Начать экзамен (60 мин)",closeButton:"Закрыть комнату",leaveButton:"Вернуться к входу",submitButton:"Отправить ответы"},
-    uz:{back:"← Mashg‘ulotlarga qaytish",title:"Jonli IELTS Writing",intro:"PIN-kod orqali guruhga qo‘shiling. Task 1 va Task 2 uchun jami 60 daqiqa; javoblar administratorlarga tekshirish uchun yuboriladi.",time:"QOLGAN VAQT",joinTitle:"Guruhga qo‘shilish",joinDesc:"O‘qituvchingizdan olti xonali PIN-kodni oling.",roomPin:"Xona PIN-kodi",joinButton:"Kirish",hostTitle:"Live Writing tashkil etish",hostDesc:"Talabalar uchun bitta PIN-kod bilan umumiy Writing mashg‘ulotini boshlang.",createButton:"Xona yaratish",startButton:"Imtihonni boshlash (60 daq)",closeButton:"Xonani yopish",leaveButton:"Kirish sahifasiga qaytish",submitButton:"Javoblarni yuborish"}
+    ru:{roomTopics:"Темы комнаты",myRooms:"Мои комнаты",more:"Показать ещё",retry:"Повторить",back:"← Назад к практике",title:"IELTS Writing — в прямом эфире",intro:"Подключитесь к группе по PIN-коду. На Task 1 и Task 2 даётся 60 минут; ваши ответы поступят администраторам на проверку.",time:"ОСТАЛОСЬ",joinTitle:"Присоединиться к группе",joinDesc:"Попросите у преподавателя шестизначный PIN-код.",roomPin:"PIN-код комнаты",joinButton:"Войти",hostTitle:"Организовать Live Writing",hostDesc:"Создайте общую Writing-практику для студентов с единым PIN-кодом.",createButton:"Создать комнату",startButton:"Начать экзамен (60 мин)",closeButton:"Закрыть комнату",leaveButton:"Вернуться к входу",submitButton:"Отправить ответы"},
+    uz:{roomTopics:"Xona mavzulari",myRooms:"Mening xonalarim",more:"Yana ko‘rsatish",retry:"Qayta urinish",back:"← Mashg‘ulotlarga qaytish",title:"Jonli IELTS Writing",intro:"PIN-kod orqali guruhga qo‘shiling. Task 1 va Task 2 uchun jami 60 daqiqa; javoblar administratorlarga tekshirish uchun yuboriladi.",time:"QOLGAN VAQT",joinTitle:"Guruhga qo‘shilish",joinDesc:"O‘qituvchingizdan olti xonali PIN-kodni oling.",roomPin:"Xona PIN-kodi",joinButton:"Kirish",hostTitle:"Live Writing tashkil etish",hostDesc:"Talabalar uchun bitta PIN-kod bilan umumiy Writing mashg‘ulotini boshlang.",createButton:"Xona yaratish",startButton:"Imtihonni boshlash (60 daq)",closeButton:"Xonani yopish",leaveButton:"Kirish sahifasiga qaytish",submitButton:"Javoblarni yuborish"}
   };
   for(const element of document.querySelectorAll("[data-lw]")){
     const translated=copy[document.documentElement.lang]?.[element.dataset.lw];
@@ -44,7 +44,10 @@
     for(const item of data.roster||[]){const li=document.createElement("li");li.textContent=item.alias+(item.submitted?" · Submitted":"");ul.append(li);}
     const hostSummary=el("liveWritingHostSummary");
     hostSummary.hidden=!state.host;
+    el("hostRoomTopics").hidden=!state.host;
     if(state.host){
+      el("hostPromptOne").textContent=room.task1Prompt;
+      el("hostPromptTwo").textContent=room.task2Prompt;
       const manual=(data.roster||[]).filter(item=>item.submitted).length;
       const transferred=room.archived?room.participantCount:manual;
       const waiting=Math.max(0,room.participantCount-transferred);
@@ -80,7 +83,7 @@
     if(!state.roomId)return;
     const roomId=state.roomId;
     try{const data=await api(`/${encodeURIComponent(roomId)}`);if(state.roomId===roomId)showRoom(data);}
-    catch(error){if(state.roomId!==roomId)return;announce(error.message||"Unable to load the classroom");if(error.code===403||error.code===404){setRoom(null);roomPanel.hidden=true;workspace.hidden=true;home.hidden=false;clearInterval(pollTimer);}}
+    catch(error){if(state.roomId!==roomId)return;announce(error.message||"Unable to load the classroom");if(error.code===403||error.code===404){setRoom(null);roomPanel.hidden=true;workspace.hidden=true;home.hidden=false;clearInterval(pollTimer);void loadRooms();}}
   }
   async function save(){
     if(!state.roomId||state.host||state.submitted||state.room?.status!=="active"||state.saving||state.saved>=state.lastChange)return;
@@ -98,9 +101,56 @@
     if(!state.roomId||state.submitted)return;showWords();state.lastChange=Math.max(state.lastChange,state.revision)+1;
     el("liveWritingSaveStatus").textContent="Unsaved changes…";clearTimeout(saveTimer);saveTimer=setTimeout(save,1400);
   });
+  const randomTopic=tr("Random topic","Случайная тема","Tasodifiy mavzu");
+  async function loadTopics(){
+    const create=el("liveWritingCreate"),retry=el("retryTopics");
+    create.disabled=true;retry.hidden=true;el("liveWritingTopics").hidden=false;
+    try{
+      const topics=await api("/topics");
+      for(const [id,values] of [["topicOne",topics.task1],["topicTwo",topics.task2]]){
+        const select=el(id);
+        select.replaceChildren(new Option(randomTopic,""));
+        for(const text of values)select.add(new Option(text,text));
+        select.onchange=()=>{el(id+"Text").textContent=select.value;};
+      }
+      create.disabled=false;
+    }catch(error){announce(error.message);retry.hidden=false;}
+  }
+  el("retryTopics").onclick=loadTopics;
+  let nextRooms=null, listRequest=0, listed=[];
+  const roomLabels={
+    lobby:tr("Waiting","Ожидает старта","Kutilmoqda"),active:tr("In progress","Идёт экзамен","Davom etmoqda"),
+    finished:tr("Finished","Завершена","Tugagan"),expired:tr("Expired","Истекла","Muddati tugagan"),
+    closed:tr("Closed","Закрыта","Yopilgan")
+  };
+  async function loadRooms(append=false){
+    if(el("hostRooms").hidden)return;
+    const generation=++listRequest,more=el("hostRoomMore"),notice=el("hostRoomNotice");
+    more.disabled=true;
+    try{
+      const data=await api("/rooms"+(append && nextRooms?"?after="+encodeURIComponent(nextRooms):""));
+      if(generation!==listRequest)return;
+      listed=(append?listed:[]).concat(data.items).sort((a,b)=>b.createdAtMs-a.createdAtMs);
+      const list=el("hostRoomList");list.replaceChildren();
+      for(const room of listed){
+        const li=document.createElement("li"),open=document.createElement("button");
+        open.type="button";open.className="writing-secondary";
+        open.textContent="PIN "+room.pin+" · "+roomLabels[room.status]+" · "+new Date(room.createdAtMs).toLocaleString(document.documentElement.lang);
+        open.onclick=async()=>{setRoom(room.id);await refresh();if(state.roomId===room.id)startPolling();};
+        li.append(open);list.append(li);
+      }
+      nextRooms=data.next;more.hidden=!nextRooms;
+      notice.textContent=listed.length?"":tr("No classrooms yet.","У вас пока нет комнат.","Hozircha xonalar yo‘q.");
+    }catch(error){if(generation===listRequest){notice.textContent=error.message;more.hidden=false;}}
+    finally{if(generation===listRequest)more.disabled=false;}
+  }
+  el("hostRoomMore").onclick=()=>loadRooms(Boolean(nextRooms));
   el("liveWritingCreate").addEventListener("click",async()=>{
     const button=el("liveWritingCreate");button.disabled=true;
-    try{const data=await api("/rooms",{method:"POST",body:"{}"});setRoom(data.roomId);await refresh();startPolling();}
+    const settings={};
+    if(el("topicOne").value)settings.task1=el("topicOne").value;
+    if(el("topicTwo").value)settings.task2=el("topicTwo").value;
+    try{const data=await api("/rooms",{method:"POST",body:JSON.stringify(settings)});setRoom(data.roomId);await refresh();startPolling();}
     catch(error){announce(error.message||"Unable to create room");}finally{button.disabled=false;}
   });
   el("liveWritingJoinForm").addEventListener("submit",async event=>{
@@ -133,7 +183,7 @@
       void save();return;
     }
     clearInterval(pollTimer);clearTimeout(saveTimer);clearInterval(clockTimer);setRoom(null);state.room=null;state.lastChange=0;
-    roomPanel.hidden=true;workspace.hidden=true;home.hidden=false;announce("Enter a PIN or create a classroom.");
+    roomPanel.hidden=true;workspace.hidden=true;home.hidden=false;void loadRooms();announce("Enter a PIN or create a classroom.");
   });
   function startPolling(){clearInterval(pollTimer);pollTimer=setInterval(refresh,4500);}
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")void refresh();else if(state.lastChange>state.saved)void save();});
@@ -141,6 +191,10 @@
   (async()=>{
     try{const me=await request("/me");if(!["approved","admin"].includes(me.status)){location.replace("/account.html");return;}
       hostPanel.hidden=!(me.status==="admin"||me.profile?.canCreateTests===true);
+      el("hostRooms").hidden=hostPanel.hidden;
+      el("liveWritingJoinPanel").hidden=me.status==="admin";
+      if(me.status==="admin")void loadTopics();
+      void loadRooms();
       home.hidden=false;announce(tr("Choose how to enter the live classroom.","Выберите способ входа в комнату.","Xonaga kirish usulini tanlang."));
       try{const stored=localStorage.getItem(storeKey);if(stored&&/^[0-9a-f-]{36}$/i.test(stored)){setRoom(stored);await refresh();if(state.roomId)startPolling();}}
       catch(_){}
