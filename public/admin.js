@@ -3,6 +3,7 @@ const msg = document.getElementById("message");
 const tbody = document.getElementById("students");
 const studentSearch = document.getElementById("studentSearch");
 const studentStatusFilter = document.getElementById("studentStatusFilter");
+const studentGroupFilter = document.getElementById("studentGroupFilter");
 let loadedStudents = [];
 let studentRosterLimited = false;
 let availableGroups = [];
@@ -47,6 +48,28 @@ function updateMetrics(students) {
   document.getElementById("adminInactiveStudents").textContent = String(count(p => p.isActive === false));
 }
 
+function assignedGroup(student) {
+  return availableGroups.find(group => group.id === student.groupId || group.name === student.groupName);
+}
+
+function groupLabel(student) {
+  return assignedGroup(student)?.name || student.groupName || "";
+}
+
+function refreshGroupFilter() {
+  const selected = studentGroupFilter.value;
+  const names = new Set(availableGroups.map(group => group.name));
+  for (const student of loadedStudents) names.add(groupLabel(student));
+  const unassigned = names.delete("");
+  const options = [new Option("All groups", "")];
+  for (const name of [...names].sort((a,b) => a.localeCompare(b, undefined, {numeric:true}))) {
+    options.push(new Option(name, "group:" + name));
+  }
+  if (unassigned) options.push(new Option("No group assigned", "unassigned"));
+  studentGroupFilter.replaceChildren(...options);
+  studentGroupFilter.value = options.some(option => option.value === selected) ? selected : "";
+}
+
 function renderStudents() {
   const phrase = studentSearch.value.trim().toLocaleLowerCase();
   const filter = studentStatusFilter.value;
@@ -54,7 +77,9 @@ function renderStudents() {
     const matchesSearch = [p.firstName, p.lastName, p.email, p.groupName]
       .some(value => String(value || "").toLocaleLowerCase().includes(phrase));
     const matchesStatus = filter === "all" || (filter === "inactive" ? p.isActive === false : p.approvalStatus === filter);
-    return matchesSearch && matchesStatus;
+    const name = groupLabel(p);
+    const selected = studentGroupFilter.value;
+    return matchesSearch && matchesStatus && (!selected || selected === (name ? "group:" + name : "unassigned"));
   });
   tbody.replaceChildren();
 
@@ -68,7 +93,7 @@ function renderStudents() {
 
     const group = document.createElement("select");
     group.setAttribute("aria-label", `Study group for ${fullName}`);
-    const currentGroup = availableGroups.find(g => g.id === p.groupId || g.name === p.groupName);
+    const currentGroup = assignedGroup(p);
     if (!currentGroup && p.groupName) {
       group.add(new Option(`${p.groupName} (existing assignment)`, ""));
     } else {
@@ -128,6 +153,7 @@ function renderStudents() {
       try {
         await api(`/admin/students/${encodeURIComponent(p.uid)}`, "DELETE");
         loadedStudents = loadedStudents.filter(student => student.uid !== p.uid);
+        refreshGroupFilter();
         updateMetrics(loadedStudents);
         renderStudents();
         msg.textContent = "Student removed from the list.";
@@ -170,6 +196,7 @@ async function load() {
     availableGroups = catalog.groups || [];
     studentRosterLimited = limited === true;
     loadedStudents = students.filter(p => p.role === "student");
+    refreshGroupFilter();
     renderGroupList(catalog.limited === true);
     if (groupError) document.getElementById("groupMessage").textContent = "Unable to load groups. Student profiles are still available.";
     updateMetrics(loadedStudents);
@@ -241,6 +268,7 @@ document.getElementById("addGroupForm").addEventListener("submit", async event =
 });
 
 studentSearch.addEventListener("input", renderStudents);
+studentGroupFilter.addEventListener("change", renderStudents);
 studentStatusFilter.addEventListener("change", renderStudents);
 document.getElementById("adminPendingMetric").addEventListener("click", () => {
   studentStatusFilter.value = "pending";
