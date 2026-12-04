@@ -1,4 +1,12 @@
 window.eaglesCopy = {
+  "Create your password (8+ characters)": ["Придумайте пароль (от 8 символов)", "Parol yarating (kamida 8 ta belgi)"],
+  "Staff and existing email accounts": ["Вход для сотрудников и аккаунтов с почтой", "Xodimlar va email orqali kirish"],
+  "Staff and existing accounts": ["Вход в существующий аккаунт", "Mavjud hisobga kirish"],
+  "Student sign-in": ["Вход для учеников", "O‘quvchilar uchun kirish"],
+  "Sign in with email": ["Войти по почте", "Email bilan kirish"],
+  "Use your existing email and password.": ["Введите свою почту и пароль.", "Email manzilingiz va parolingizni kiriting."],
+  "Check your name, group and password.": ["Проверьте имя, фамилию, группу и пароль.", "Ism, familiya, guruh va parolni tekshiring."],
+  "This name is already used in this group. Add a middle name to First name.": ["В этой группе уже есть полный тёзка. Добавьте отчество или второе имя в поле «Имя».", "Bu guruhda ism va familiya takrorlangan. Ism maydoniga otangizning ismini ham qo‘shing."],
   "CEFR level": ["Уровень CEFR", "CEFR darajasi"],
   "All levels": ["Все уровни", "Barcha darajalar"],
   "Choose a CEFR level": ["Выберите уровень CEFR", "CEFR darajasini tanlang"],

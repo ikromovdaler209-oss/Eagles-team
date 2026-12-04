@@ -4,6 +4,74 @@ const { FieldValue } = require("firebase-admin/firestore");
 const router = express.Router();
 router.use((req, res, next) => { res.set("Cache-Control", "no-store"); next(); });
 const valid = (s, max = 80) => typeof s === "string" && s.trim().length > 0 && s.trim().length <= max;
+const internalMail = email => typeof email === "string" && email.endsWith("@students.eagles.invalid");
+const nameKey = value => String(value || "").normalize("NFKC").trim().replace(/\s+/gu," ").toLowerCase();
+const duplicateName = "This name is already used in this group. Add a middle name to First name.";
+async function matchingStudents(profile, tx) {
+  if (!profile.groupName || !profile.firstName || !profile.lastName) return [];
+  const query = db.collection("users").where("groupName","==",profile.groupName)
+    .select("role","archivedAt","firstName","lastName");
+  const rows = tx ? await tx.get(query) : await query.get();
+  return rows.docs.filter(doc => doc.get("role")==="student" && !doc.get("archivedAt") &&
+    nameKey(doc.get("firstName"))===nameKey(profile.firstName) && nameKey(doc.get("lastName"))===nameKey(profile.lastName));
+}
+function loginRef(profile) {
+  const key=[profile.groupName,nameKey(profile.firstName),nameKey(profile.lastName)];
+  const id=require("node:crypto").createHash("sha256").update(JSON.stringify(key)).digest("hex");
+  return db.collection("studentLoginNames").doc(id);
+}
+async function claimName(tx,profile,uid) {
+  if (!profile.firstName || !profile.lastName || !profile.groupName) return true;
+  const ref=loginRef(profile);
+  // Read the same document for competing registrations even when the group is empty.
+  await tx.get(ref);
+  const matches=await matchingStudents(profile,tx);
+  if(matches.some(doc=>doc.id!==uid))return false;
+  tx.set(ref,{uid});
+  return true;
+}
+async function studentUid(profile) {
+  const uid=(await loginRef(profile).get()).get("uid");
+  if(uid){
+    const current=(await db.collection("users").doc(uid).get()).data();
+    if(current?.role==="student" && !current.archivedAt && current.groupName===profile.groupName &&
+      nameKey(current.firstName)===nameKey(profile.firstName) && nameKey(current.lastName)===nameKey(profile.lastName))return uid;
+  }
+  // Legacy users and stale entries after a rename or transfer resolve through the current profile.
+  const matches=await matchingStudents(profile);
+  return matches.length===1 ? matches[0].id : null;
+}
+router.post("/student-login", async (req,res,next)=>{
+  const {firstName,lastName,groupName,password}=req.body || {};
+  const denied=()=>res.status(401).json({error:"Check your name, group and password."});
+  if(!valid(firstName,70) || !valid(lastName,70) || !valid(groupName,70) ||
+      typeof password!=="string" || !password.length || password.length>4096)return denied();
+  try {
+    const typed=canonicalGroupName(groupName);
+    const group=await db.collection("studyGroups").doc(groupIdForName(typed)).get();
+    const uid=await studentUid({firstName,lastName,groupName:group.get("name") || typed});
+    if(!uid)return denied();
+    const identity=await firebaseAuth.getUser(uid);
+    if(!identity.email || identity.disabled)return denied();
+    const key=process.env.FIREBASE_WEB_API_KEY || "AIzaSyBy_OdMjVSNgUnCwH5B0frP2OL1R1st_eM";
+    const response=await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key="+encodeURIComponent(key),{
+      method:"POST",headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout(10000),
+      body:JSON.stringify({email:identity.email,password,returnSecureToken:true})
+    });
+    const data=await response.json();
+    if(!response.ok){
+      if(response.status>=500)return res.status(503).json({error:"Authentication service unavailable"});
+      if(response.status===429 || data.error?.message==="TOO_MANY_ATTEMPTS_TRY_LATER")
+        return res.status(429).json({error:"Too many attempts. Please try again later."});
+      return denied();
+    }
+    if(data.localId!==identity.uid || !data.idToken || !data.refreshToken)return denied();
+    res.json({idToken:data.idToken,refreshToken:data.refreshToken,expiresIn:data.expiresIn});
+  }catch(error){
+    if(error.code==="auth/user-not-found")return denied();
+    next(error);
+  }
+});
 async function auth(req, res, next) {
   const match = /^Bearer (\S+)$/.exec(req.get("authorization") || "");
   if (!match) return res.status(401).json({ error: "Authentication required" });
@@ -60,14 +128,14 @@ router.get("/dashboard", auth, async (req, res, next) => {
     if (status !== "approved") return res.status(403).json({status});
     // After a verified Firebase email change, a newly issued ID token carries
     // the updated email. Confirm it with Auth before syncing the Firestore mirror.
-    if (req.user.email && req.user.email !== p.email) {
+    if (!internalMail(req.user.email) && req.user.email && req.user.email !== p.email) {
       const authUser = await firebaseAuth.getUser(req.user.uid);
       if (authUser.email && authUser.email !== p.email) {
         await ref.update({email: authUser.email, profileUpdatedAt: FieldValue.serverTimestamp()});
         p.email = authUser.email;
       }
     }
-    res.json({status, uid: req.user.uid, profile: profileView(p), ...learningSummary(p)});
+    res.json({status, uid: req.user.uid, passwordLoginEmail:req.user.email, profile: profileView(p), ...learningSummary(p)});
   } catch (e) { next(e); }
 });
 router.patch("/profile", auth, async (req, res, next) => {
@@ -78,14 +146,17 @@ router.patch("/profile", auth, async (req, res, next) => {
       return res.status(400).json({error: "Invalid profile fields"});
     const ref = db.collection("users").doc(req.user.uid);
     const status = await db.runTransaction(async tx => {
-      const access = state((await tx.get(ref)).data());
-      if (access === "approved") {
+      const current = (await tx.get(ref)).data();
+      const access = state(current);
+      if (access === "approved" || access === "admin") {
         const fields = Object.fromEntries(keys.map(k => [k, input[k].trim()]));
+        if(access==="approved" && !await claimName(tx,{...current,...fields},req.user.uid))return "duplicate";
         tx.update(ref, {...fields, profileUpdatedAt: FieldValue.serverTimestamp()});
       }
       return access;
     });
-    if (status !== "approved") return res.status(403).json({status});
+    if (status === "duplicate") return res.status(409).json({error:duplicateName});
+    if (!["approved","admin"].includes(status)) return res.status(403).json({status});
     res.json({ok: true});
   } catch (e) { next(e); }
 });
@@ -98,7 +169,7 @@ router.post("/profile/sync-email", auth, async (req, res, next) => {
     const doc = await ref.get();
     if (state(doc.data()) !== "approved") return res.status(403).json({error: "Access denied"});
     const user = await firebaseAuth.getUser(req.user.uid);
-    if (!user.email) return res.status(409).json({error: "No account email found"});
+    if (!user.email || internalMail(user.email)) return res.status(409).json({error: "No account email found"});
     const updated = doc.data().email !== user.email;
     if (updated) {
       // Never overwrite other account fields: roles, group and permissions are
@@ -185,14 +256,16 @@ router.post("/profile", auth, async (req, res, next) => {
       if (existing.exists) return 200;
       const group = await tx.get(db.collection("studyGroups").doc(groupId));
       if (!group.exists) return 409;
+      if (!await claimName(tx,{firstName,lastName,groupName:group.get("name")},req.user.uid))return "duplicate";
       tx.create(ref, {
         firstName: firstName.trim(), lastName: lastName.trim(), groupId, groupName: group.get("name"),
-        email: req.user.email || "", role: "student", approvalStatus: "pending",
+        email: internalMail(req.user.email) ? "" : req.user.email || "", role: "student", approvalStatus: "pending",
         isActive: true, canCreateTests: false, canWriteReviews: false,
         createdAt: FieldValue.serverTimestamp()
       });
       return 201;
     });
+    if (result === "duplicate") return res.status(409).json({error:duplicateName});
     if (result === 409) return res.status(409).json({error: "Selected group is no longer available"});
     const doc = await ref.get();
     res.json({ok: true, profile: profileView(doc.data())});
@@ -314,11 +387,13 @@ async function updateStudent(req, res, next) {
         const group = await tx.get(db.collection("studyGroups").doc(input.groupId));
         if (!group.exists) return 409;
         updates = {...input, groupName: group.get("name")};
+        if(!await claimName(tx,{...student.data(),...updates},req.params.uid))return "duplicate";
       }
       tx.update(ref, archive ? {archivedAt: FieldValue.serverTimestamp(), isActive: false,
         canCreateTests: false, canWriteReviews: false} : updates);
       return 200;
     });
+    if (result === "duplicate")return res.status(409).json({error:duplicateName});
     if (result !== 200) return res.status(result).json({error: result === 404 ? "Student not found" : result === 409 ? "Selected group is no longer available" : "Access denied"});
     res.json({ ok: true });
   } catch (e) { next(e); }

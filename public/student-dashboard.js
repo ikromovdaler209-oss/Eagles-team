@@ -9,7 +9,7 @@
     missing: "Complete your profile",
     approved: "Account status: Approved"
   };
-  let email;
+  let email, passwordLoginEmail;
   let ownUid;
   let revision = 0;
   const supportedLanguages = ["en", "ru", "uz"];
@@ -202,6 +202,8 @@
       const p = data.profile;
       ownUid = data.uid;
       email = p.email;
+      passwordLoginEmail = data.passwordLoginEmail || email;
+      el("studentEmailTitle").parentElement.hidden = !email;
       el("dashboardBuilderLink").hidden = p.canCreateTests !== true;
       el("welcome").textContent = p.firstName;
       el("studentInitials").textContent = [p.firstName, p.lastName]
@@ -212,6 +214,7 @@
       el("studentIdentityGroup").textContent = p.groupName || "—";
       el("profile").replaceChildren();
       for (const [label, value] of [["First name",p.firstName],["Last name",p.lastName],["Email",email],["Study group",p.groupName]]) {
+        if(label==="Email" && !value)continue;
         const dt = document.createElement("dt"), dd = document.createElement("dd");
         dt.textContent = t(label);
         dd.textContent = value;
@@ -248,7 +251,7 @@
       try {
         if (id === "password") {
           await request("/dashboard");
-          const token = await firebaseAuth("signInWithPassword", email, fields.current);
+          const token = await firebaseAuth("signInWithPassword", passwordLoginEmail, fields.current);
           const response = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:update?key=" + API_KEY, {
             method: "POST", headers: {"Content-Type":"application/json"},
             body: JSON.stringify({idToken:token,password:fields.newPassword,returnSecureToken:true})

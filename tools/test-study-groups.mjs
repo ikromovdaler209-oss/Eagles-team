@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import crypto from 'node:crypto';
 
 const files = new Map();
 const routes = new Map();
@@ -15,6 +16,8 @@ function snapshot(collection,id) {
 const db = {
   collection: name => ({
     doc: id => doc(name,id),
+    where:(field,op,value)=>({select:()=>({get:async()=>({docs:[...files].filter(([path,data])=>path.startsWith(name+"/") && data[field]===value)
+      .map(([path])=>snapshot(name,path.slice(name.length+1)))})})}),
     limit: n => ({get:async()=>({docs:[...files].filter(([key])=>key.startsWith(name+'/'))
       .slice(0,n).map(([key])=>snapshot(name,key.slice(name.length+1)))})})
   }),
@@ -22,12 +25,14 @@ const db = {
     const operations = [];
     const result = await callback({
       get:ref=>ref.get(),
+      set:(ref,value)=>operations.push(['set',ref,value]),
       create:(ref,value)=>operations.push(['create',ref,value]),
       update:(ref,value)=>operations.push(['update',ref,value]),
       delete:ref=>operations.push(['delete',ref])
     });
     for (const [operation,ref,value] of operations) {
       if (operation==='create') {assert(!files.has(key(ref))); files.set(key(ref),value);}
+      else if(operation==='set') files.set(key(ref),value);
       else if (operation==='update') files.set(key(ref),{...files.get(key(ref)),...value});
       else files.delete(key(ref));
     }
@@ -35,12 +40,18 @@ const db = {
   }
 };
 const dependencies={
-  express:{Router:()=>router},
-  './firebase':{db,auth:{verifyIdToken:async uid=>({uid,email:`${uid}@example.test`})}},
+  'node:crypto':crypto,express:{Router:()=>router},
+  './firebase':{db,auth:{verifyIdToken:async uid=>({uid,email:`${uid}@example.test`}),getUser:async uid=>({uid,email:`${uid}@example.test`})}},
   'firebase-admin/firestore':{FieldValue:{serverTimestamp:()=>123456}}
 };
 vm.runInNewContext(readFileSync(new URL('../server/account-routes.js',import.meta.url),'utf8'),{
-  require:name=>dependencies[name], module:{exports:{}},console,Date
+  require:name=>dependencies[name], module:{exports:{}},console,Date,process:{env:{}},AbortSignal,
+  fetch:async(_url,options)=>{
+    const {email,password}=JSON.parse(options.body);
+    return password==="right-password"
+      ? {ok:true,json:async()=>({localId:email.split("@")[0],idToken:"signed",refreshToken:"refresh",expiresIn:"3600"})}
+      : {ok:false,status:400,json:async()=>({error:{message:"INVALID_LOGIN_CREDENTIALS"}})};
+  }
 });
 async function call(method,route,uid,body={},params={}) {
   const handlers=routes.get(`${method} ${route}`);
@@ -78,6 +89,11 @@ assert.equal((await call('GET','/groups',null)).body.groups[0].name,'Eagles Team
 assert.equal((await call('POST','/profile','new_student',{firstName:'A',lastName:'B',groupName:'Fake Group'})).code,400);
 assert.equal((await call('POST','/profile','new_student',{firstName:'A',lastName:'B',groupId:'g_fake'})).code,409);
 const registered=await call('POST','/profile','new_student',{firstName:'A',lastName:'B',groupId});
+const credentials={firstName:" a ",lastName:"b",groupName:"eagles team number 7",password:"right-password"};
+assert.equal((await call("POST","/student-login",null,credentials)).body.idToken,"signed");
+assert.equal((await call("POST","/student-login",null,{...credentials,password:"wrong"})).code,401);
+assert.equal((await call("POST","/student-login",null,{...credentials,groupName:"Other"})).code,401);
+assert.equal((await call("POST","/profile","another",{firstName:"a",lastName:"B",groupId})).code,409);
 assert.equal(registered.code,200);
 assert.equal(files.get('users/new_student').groupName,'Eagles Team Number 7');
 assert.equal(files.get('users/new_student').approvalStatus,'pending');

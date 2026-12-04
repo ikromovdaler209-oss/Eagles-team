@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import crypto from 'node:crypto';
 
 const path = new URL('../server/account-routes.js', import.meta.url);
 const source = readFileSync(path, 'utf8');
@@ -28,11 +29,13 @@ const userRef = uid => ({
 });
 const db = {
   collection: name => {
+    if(name==='studentLoginNames')return {doc:()=>({get:async()=>({exists:false})})};
     assert.equal(name,'users');
-    return {doc: userRef};
+    return {doc:userRef,where:(key,op,value)=>({select:()=>({get:async()=>({docs:[...profiles].filter(([,p])=>p[key]===value)
+      .map(([id,p])=>({id,get:k=>p[k]}))})})})};
   },
   runTransaction: async fn => fn({
-    get: async ref => ref.get(),
+    set:()=>{},get: async ref => ref.get(),
     update: (ref, changes) => ref.update(changes)
   })
 };
@@ -43,7 +46,7 @@ const auth = {
 const module = {exports:{}};
 vm.runInNewContext(source, {
   require: name => ({
-    express:{Router:()=>router},
+    'node:crypto':crypto,express:{Router:()=>router},
     './firebase':{auth,db},
     'firebase-admin/firestore':{FieldValue:{serverTimestamp:()=>({toDate:()=>new Date('2026-11-27T00:00:00Z')})}}
   })[name],module,console,Date, Object
@@ -84,6 +87,12 @@ assert.equal(profiles.get('studentUid').firstName,'Updated');
 assert.equal(profiles.get('studentUid').role,'student');
 assert.equal(profiles.get('studentUid').canCreateTests,false);
 assert.equal((await invoke('PATCH','/profile','studentUid',{role:'admin'})).statusCode,400);
+profiles.set("adminA",{role:"admin",approvalStatus:"approved",isActive:true,firstName:"Ada"});
+profiles.set("adminB",{role:"admin",approvalStatus:"approved",isActive:true,firstName:"Bob"});
+assert.equal((await invoke("PATCH","/profile","adminA",{lastName:"Smith"})).statusCode,200);
+assert.equal(profiles.get("adminA").lastName,"Smith");
+assert.equal(profiles.get("adminB").lastName,undefined);
+assert.equal((await invoke("PATCH","/profile","adminA",{uid:"adminB",lastName:"Smith"})).statusCode,400);
 for(const id of ['studentLanguageSelect','changeEmail','checkChangedEmail','studentCurrentEmail','emailChangeFeedback']) {
   assert(html.includes(`id="${id}"`),`Missing control: ${id}`);
 }

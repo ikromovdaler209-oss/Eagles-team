@@ -31,6 +31,7 @@
       <div>
         <p class="eyebrow">EAGLES TEAM · ADMIN</p>
         <h1>Administration</h1>
+        <p id="adminIdentity"></p>
         <p>Manage student access, tests and learning results from one workspace.</p>
       </div>
       <div class="admin-hero-actions">
@@ -39,6 +40,12 @@
       </div>
     </div>
 
+    <details class="admin-profile-settings"><summary>My administrator profile</summary>
+      <form id="adminProfile"><label>First name<input name="firstName" maxlength="70" required autocomplete="given-name"></label>
+        <label>Last name<input name="lastName" maxlength="70" required autocomplete="family-name"></label>
+        <button type="submit">Save name</button><p id="adminProfileStatus" role="status"></p>
+      </form>
+    </details>
     <section class="admin-metrics" aria-label="Student overview">
       <div><span>Student accounts</span><strong id="adminTotalStudents">—</strong></div>
       <button class="admin-metric-action" id="adminPendingMetric" type="button" aria-label="Show pending student accounts"><span>Awaiting approval</span><strong id="adminPendingStudents">—</strong><span class="admin-metric-hint">View pending →</span></button>

@@ -7,3 +7,7 @@
 .admin-shortcut strong{font:700 17px Poppins,system-ui,sans-serif}
 .admin-shortcut span{color:var(--muted);font-size:13px}
 @media(max-width:720px){.admin-shortcuts{grid-template-columns:1fr}}
+
+.admin-profile-settings{padding:16px 0}.admin-profile-settings summary{cursor:pointer;font-weight:700}.admin-profile-settings form{max-width:34rem;margin-top:16px}
+
+.form-columns.staff-sign-in{grid-template-columns:minmax(0,32rem)}

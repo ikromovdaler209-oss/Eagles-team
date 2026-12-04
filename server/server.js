@@ -211,6 +211,11 @@ app.use(requireJson);
 
 app.use("/api/listening", checkOrigin, rateLimit({windowMs: 15 * 60 * 1000, limit: 8000}), require("./listening-routes"));
 
+app.use("/api/student-login", checkOrigin, rateLimit({
+    windowMs: 15 * 60 * 1000, limit: 30, skipSuccessfulRequests: true,
+    message: {error: "Too many attempts. Please try again later."}
+}));
+
 // Login status is checked on each page and by every live participant. Its
 // limit is separate so users on one classroom Wi-Fi do not exhaust the general
 // account mutation quota.

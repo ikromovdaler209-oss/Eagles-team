@@ -249,6 +249,21 @@ document.getElementById("adminPendingMetric").addEventListener("click", () => {
 });
 document.getElementById("refresh").addEventListener("click", load);
 
+function showIdentity(profile){
+  const form=document.getElementById("adminProfile");
+  form.elements.firstName.value=profile.firstName || "";
+  form.elements.lastName.value=profile.lastName || "";
+  document.getElementById("adminIdentity").textContent=[profile.firstName,profile.lastName].filter(Boolean).join(" ") || profile.email || "";
+}
+document.getElementById("adminProfile").onsubmit=async event=>{
+  event.preventDefault();
+  const form=event.currentTarget, button=form.querySelector("button"), status=document.getElementById("adminProfileStatus");
+  const fields={firstName:form.elements.firstName.value.trim(),lastName:form.elements.lastName.value.trim()};
+  button.disabled=true;
+  try{await api("/profile","PATCH",fields);showIdentity(fields);status.textContent="Saved";}
+  catch(error){status.textContent=error.message;}
+  finally{button.disabled=false;}
+};
 async function checkAdminAccess() {
   const note = document.getElementById("adminAccessMessage");
   try {
@@ -257,6 +272,7 @@ async function checkAdminAccess() {
       location.replace(me.status === "approved" ? "/student-dashboard.html" : "/account.html");
       return;
     }
+    showIdentity(me.profile);
     note.hidden = true;
     document.getElementById("adminWorkspace").hidden = false;
     await load();

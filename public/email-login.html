@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Student account — Eagles Community</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="account.css">
+  <script src="/site-nav-hint.js"></script>
+  <link rel="stylesheet" href="site-nav.css">
+  <link rel="stylesheet" href="portal-ux.css">
+  <script src="site-copy.js" defer></script>
+  <script src="site-i18n.js" defer></script>
+</head>
+<body class="account-entry">
+  <header class="site-header">
+    <a class="site-brand" href="Eagles-homepage.html"><span class="site-mark" aria-hidden="true">E</span>Eagles-Community</a>
+    <button class="site-toggle" type="button" aria-controls="mainNav" aria-expanded="false" aria-label="Open menu">☰</button>
+    <nav id="mainNav" class="site-nav" aria-label="Main navigation">
+      <a href="Eagles-homepage.html">Home</a>
+      <a href="Eagles.courses.html">Courses</a>
+      <a href="Eagles-teachers.html">Teachers</a>
+      <a href="Eagles-about.html">About</a>
+      <a href="Eagles-contacts.html">Contacts</a>
+      <a href="practice.html">Practice</a>
+      <a href="join.html" aria-current="location">Join Us</a>
+    </nav>
+  </header>
+  <main class="panel account-panel">
+    <div class="account-heading">
+
+      <h1>Staff and existing accounts</h1>
+      <p class="muted">Use your existing email and password.</p>
+    </div>
+    <div class="form-columns staff-sign-in">
+      <form id="emailLogin" class="account-form-card" method="post" action="/email-login.html">
+        <h2>Sign in with email</h2>
+        <label><span>Email</span><input name="email" type="email" autocomplete="email" required></label>
+        <label><span>Password</span><input name="password" type="password" autocomplete="current-password" required></label>
+        <button type="submit">Sign in</button>
+      </form>
+    </div>
+    <p id="message" role="status" aria-live="polite"></p>
+    <div class="panel-links"><a href="/account.html">Student sign-in</a><a href="/Eagles-homepage.html">Back to homepage</a></div>
+  </main>
+  <script src="account-session.js" defer></script>
+  <script src="account.js" defer></script>
+  <script src="site-nav.js" defer></script>
+</body>
+</html>
