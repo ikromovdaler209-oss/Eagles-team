@@ -55,6 +55,8 @@
           <div><small>Live average</small><strong id="metricQuizAverage">—</strong><span>Correct answers</span></div>
           <div><small>Reading attempts</small><strong id="metricReadingCount">—</strong><span>Completed practice</span></div>
           <div><small>Reading average</small><strong id="metricReadingAverage">—</strong><span>Correct answers</span></div>
+          <div><small>Writing submissions</small><strong id="metricWritingCount">—</strong><span id="metricWritingReviewed"></span></div>
+          <div><small>Writing average band</small><strong id="metricWritingAverage">—</strong><span id="metricWritingBest"></span></div>
           <div><small>Speaking answers</small><strong id="metricSpeakingCount">—</strong><span>Submitted recordings</span></div>
           <div><small>Speaking reviewed</small><strong id="metricSpeakingReviewed">—</strong><span>Reviewed submissions</span></div>
         </div>
@@ -69,9 +71,10 @@
         <div id="quizResultsList" class="inspection-result-list"></div>
       </section>
       <section id="panelPractice" class="inspection-panel" role="tabpanel" aria-labelledby="tabPractice" hidden>
-        <div class="inspection-section-head"><div><p class="inspection-kicker">IELTS PRACTICE</p><h2>Reading &amp; Speaking</h2></div><p class="inspection-help">Listening preview does not yet save results.</p></div>
+        <div class="inspection-section-head"><div><p class="inspection-kicker">IELTS PRACTICE</p><h2>Reading, Speaking &amp; Writing</h2></div><p class="inspection-help">Listening preview does not yet save results.</p></div>
         <div class="inspection-duo">
           <div class="inspection-card"><h3>Reading attempts <span id="readingTotal" class="inspection-count"></span></h3><p id="readingLimited" class="inspection-limit" hidden>Some records are not included in this preview.</p><div id="readingResultsList" class="inspection-result-list"></div></div>
+          <div class="inspection-card"><h3>Writing submissions</h3><p id="writingHistoryScope" class="inspection-help"></p><div id="writingResultsList" class="inspection-result-list"></div></div>
           <div class="inspection-card"><h3>Speaking submissions <span id="speakingTotal" class="inspection-count"></span></h3><p id="speakingLimited" class="inspection-limit" hidden>Some records are not included in this preview.</p><div id="speakingResultsList" class="inspection-result-list"></div></div>
         </div>
       </section>

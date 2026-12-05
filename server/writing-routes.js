@@ -7,13 +7,7 @@ router.use((_req, res, next) => {res.set("Cache-Control", "no-store"); next();})
 const active = db.collection("writingActive");
 const submissions = db.collection("writingSubmissions");
 const users = db.collection("users");
-// Student history deliberately excludes the administrator's UID and any
-// internal review metadata. Admin-only endpoints retain full audit fields.
-function studentReview(review) {
-  if (!review) return null;
-  return {feedback:review.feedback || "", reviewedAtMs:review.reviewedAtMs || null,
-    assessment:review.assessment || null};
-}
+const writingProfile = require("./writing-profile");
 
 async function authenticate(req, res, next) {
   const token = /^Bearer (\S+)$/.exec(req.get("authorization") || "")?.[1];
@@ -141,14 +135,8 @@ router.post("/submit", studentOnly, async (req, res, next) => {
 router.get("/mine", studentOnly, async (req, res, next) => {
   try {
     await finalizeIfDue(req.user.uid);
-    const rows = await submissions.where("uid", "==", req.user.uid).limit(100).get();
-    const items = rows.docs.map(doc => {
-      const {id, task1Prompt, task2Prompt, task1Words, task2Words, submittedAtMs,
-        status, review, submissionReason, mode, liveRoomPin} = doc.data();
-      return {id, task1Prompt, task2Prompt, task1Words, task2Words,
-        submittedAtMs, status, review: studentReview(review), submissionReason, mode:mode || "individual",liveRoomPin};
-    }).sort((a,b)=>b.submittedAtMs - a.submittedAtMs);
-    res.json({submissions: items});
+    const {summary, items} = await writingProfile.loadWritingProfile(db, req.user.uid, true);
+    res.json({summary, submissions: items});
   } catch (error) {next(error);}
 });
 router.get("/admin/submissions", adminOnly, async (_req, res, next) => {

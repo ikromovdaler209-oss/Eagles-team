@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import writingProfile from '../server/writing-profile.js';
 
 const store = new Map();
 const timestamp = text => ({toDate: () => new Date(text)});
@@ -29,6 +30,7 @@ const router = {use() {}};
 for(const method of ['get','post','patch','delete']) router[method] = (path,...fns) => {routes[method+' '+path] = fns;};
 const db = {collection: name => new Query(name)};
 const dependencies = {
+  "./writing-profile": writingProfile,
   express: {Router:()=>router},
   './firebase': {db,auth:{verifyIdToken:async value => ({uid:value})}},
   'firebase-admin/firestore': {FieldValue:{serverTimestamp:()=>timestamp('2026-11-27T00:00:00Z')}}
@@ -69,9 +71,19 @@ async function call(actor, uid) {
   assert(res.sent);
   return res;
 }
+for (let i = 0; i < 105; i++) {
+  store.set('writingSubmissions/' + i, {uid:'student1',mode:i % 2 ? 'live' : 'individual',
+    submittedAtMs:i + 1,status:i < 3 ? 'reviewed' : 'pending_review',
+    review:i < 2 ? {assessment:{overallBand:i * 7}} : {feedback:'legacy feedback'}});
+}
+store.set('writingSubmissions/other',{uid:'student2',status:'reviewed',review:{assessment:{overallBand:9}}});
 const admin = await call('admin123','student1');
 assert.equal(admin.statusCode,200);
 const result = admin.body;
+assert.deepEqual(result.overview.writing,{submitted:105,reviewed:3,assessed:2,average:3.5,best:7});
+assert.equal(result.writing.items.length,50);
+assert.equal(result.writing.items[0].submittedAtMs,105);
+assert.equal(result.writing.items[1].mode,'live');
 assert.equal(result.student.groupName,'IELTS B2');
 assert.equal(result.overview.quiz.count,2);
 assert.equal(result.overview.quiz.average,70);

@@ -152,14 +152,10 @@
     summary.textContent = t("Loading Writing results...");
     list.replaceChildren();
     try {
-      const {submissions=[]} = await request("/writing/mine");
+      const {submissions=[], summary: stats} = await request("/writing/mine");
       if (rev !== revision) return;
-      const reviewed = submissions.filter(item => item.review?.assessment);
-      const average = reviewed.length ?
-        (reviewed.reduce((sum, item) => sum + item.review.assessment.overallBand, 0) / reviewed.length).toFixed(1) : null;
-      const best = reviewed.length ? Math.max(...reviewed.map(item => item.review.assessment.overallBand)).toFixed(1) : null;
-      summary.textContent = submissions.length ?
-        `${submissions.length} ${t("submissions")} · ${reviewed.length} ${t("assessed")} · ${t("Average practice band")}: ${average ?? "—"} · ${t("Best practice band")}: ${best ?? "—"}` :
+      summary.textContent = stats.submitted ?
+        `${stats.submitted} ${t("submissions")} · ${stats.reviewed} ${t("reviewed")} · ${stats.assessed} ${t("assessed")} · ${t("Average practice band")}: ${stats.average?.toFixed(1) ?? "—"} · ${t("Best practice band")}: ${stats.best?.toFixed(1) ?? "—"}` :
         t("No Writing submissions yet.");
       for (const item of submissions.slice(0, 20)) {
         const li = document.createElement("li");

@@ -1,6 +1,7 @@
 const express = require("express");
 const { auth: firebaseAuth, db } = require("./firebase");
 const { FieldValue } = require("firebase-admin/firestore");
+const writingProfile = require("./writing-profile");
 const router = express.Router();
 router.use((req, res, next) => { res.set("Cache-Control", "no-store"); next(); });
 const valid = (s, max = 80) => typeof s === "string" && s.trim().length > 0 && s.trim().length <= max;
@@ -301,13 +302,14 @@ router.get("/admin/students/:uid/profile", auth, adminOnly, async (req, res, nex
     // Single-field equality queries require no composite index. Limit responses
     // to prevent an old account from loading an unlimited number of records.
     const pageSize = 200;
-    const [quizSnap, readingSnap, speakingSnap] = await Promise.all([
+    const [quizSnap, readingSnap, speakingSnap, writing] = await Promise.all([
       db.collection("quizResults").where("uid", "==", uid).select(
         "sessionId", "quizTitle", "total", "correct", "wrong", "skipped", "accuracy", "completedAt").limit(pageSize + 1).get(),
       db.collection("readingAttempts").where("uid", "==", uid).select(
         "title", "testId", "completed", "result").limit(pageSize + 1).get(),
       db.collection("speakingSubmissions").where("uid", "==", uid).select(
-        "part", "prompt", "durationSeconds", "status", "asset", "audioDeletedAt", "createdAt", "reviewedAt", "review").limit(pageSize + 1).get()
+        "part", "prompt", "durationSeconds", "status", "asset", "audioDeletedAt", "createdAt", "reviewedAt", "review").limit(pageSize + 1).get(),
+      writingProfile.loadWritingProfile(db, uid)
     ]);
     const iso = value => {
       const date = value?.toDate?.() || (typeof value === "number" || typeof value === "string" ? new Date(value) : null);
@@ -349,7 +351,8 @@ router.get("/admin/students/:uid/profile", auth, adminOnly, async (req, res, nex
         approvalStatus: student.approvalStatus || "pending", isActive: student.isActive === true,
         canCreateTests: student.canCreateTests === true,
         registeredAt: iso(student.createdAt), updatedAt: iso(student.profileUpdatedAt)},
-      overview: {quiz: summary(completeQuiz), reading: summary(reading),
+      writing: {items: writing.items},
+      overview: {writing: writing.summary, quiz: summary(completeQuiz), reading: summary(reading),
         speaking: {submitted: speaking.length, reviewed: speaking.filter(x => x.status === "reviewed").length}},
       quiz: {items: recent(completeQuiz).slice(0, 50), limited: quizSnap.docs.length > pageSize},
       reading: {items: recent(reading).slice(0, 50), limited: readingSnap.docs.length > pageSize},

@@ -100,10 +100,17 @@
     const target = byId(id);
     target.replaceChildren();
     if (!data.items.length) {
-      empty(target, type === "speaking" ? "No submitted Speaking recordings yet." : "No completed tests yet.");
+      empty(target, type === "writing" ? "No Writing submissions yet." : type === "speaking" ? "No submitted Speaking recordings yet." : "No completed tests yet.");
       return;
     }
     for (const item of data.items) {
+      if (type === "writing") {
+        const status = item.status !== "reviewed" ? "Pending review" :
+          item.band == null ? "Reviewed · Band pending" : `Overall practice band ${item.band.toFixed(1)}`;
+        resultItem(target, item.mode === "live" ? "Live Writing" : "Individual Writing", null,
+          `${fmtDate(item.submittedAtMs)} · ${status} · Task 1: ${item.task1Words || 0} words · Task 2: ${item.task2Words || 0} words`);
+        continue;
+      }
       if (type === "speaking") {
         const overall = item.review?.overall;
         const status = item.status === "reviewed" ? `Reviewed${Number.isFinite(overall) ? ` · IELTS practice band ${overall}` : ""}` : "Pending review";
@@ -146,7 +153,7 @@
     }
   }
   function render(payload) {
-    const {student, overview, quiz, reading, speaking, activity} = payload;
+    const {student, overview, quiz, reading, speaking, writing, activity} = payload;
     const name = [student.firstName, student.lastName].filter(Boolean).join(" ") || "Unnamed student";
     setText("studentName", name);
     setText("studentEmail", student.email);
@@ -165,6 +172,14 @@
     setText("metricReadingCount", reading.limited ? `${overview.reading.count}+` : overview.reading.count);
     setText("metricReadingAverage", fmtPercent(overview.reading.average));
     setText("metricSpeakingCount", speaking.limited ? `${overview.speaking.submitted}+` : overview.speaking.submitted);
+    const stats = overview.writing;
+    setText("metricWritingCount", stats.submitted);
+    setText("metricWritingReviewed", `${stats.reviewed} reviewed · ${stats.assessed} assessed`);
+    setText("metricWritingAverage", stats.average?.toFixed(1));
+    setText("metricWritingBest", `Best band: ${stats.best?.toFixed(1) ?? "—"}`);
+    setText("writingHistoryScope", stats.submitted > writing.items.length ?
+      `Showing the latest ${writing.items.length} of ${stats.submitted} submissions.` : `${stats.submitted} submissions`);
+    drawResults("writingResultsList", writing, "writing");
     setText("metricSpeakingReviewed", overview.speaking.reviewed);
     setRows("overviewIdentity", [
       ["Study group", student.groupName || "Not assigned"],

@@ -28,6 +28,7 @@ class Collection {
   constructor(name,filters=[],sort=null,cap=Infinity){Object.assign(this,{name,filters,sort,cap});}
   doc(id){return new Ref(this.name+'/'+id);}
   where(key,op,value){return new Collection(this.name,[...this.filters,[key,op,value]],this.sort,this.cap);}
+  select(){return this;}
   orderBy(key,order){return new Collection(this.name,this.filters,[key,order],this.cap);}
   limit(n){return new Collection(this.name,this.filters,this.sort,n);}
   async get(){
@@ -55,6 +56,7 @@ const mocks={
   express:{Router:()=>router},
   './firebase':{db,auth:{verifyIdToken:async(token)=>({uid:token})}},
   './writing-core':core,
+  './writing-profile':require('../server/writing-profile.js'),
 };
 const file=readFileSync(new URL('../server/writing-routes.js',import.meta.url),'utf8');
 const sandbox={require:name=>mocks[name]||require(name),module:{exports:{}},Date:class extends Date {static now(){return now;}},
@@ -105,9 +107,11 @@ const gradedAssessment={
 };
 assert.equal((await call('patch','/admin/submissions/:id/review',{uid:admin,params:{id:started.id},
   body:{feedback:'Invalid assessment',assessment:{task1:{achievement:'9'}}}})).status,400);
+assert.equal((await call('get','/mine')).data.summary.assessed,0);
 const graded=await call('patch','/admin/submissions/:id/review',{uid:admin,params:{id:started.id},
   body:{feedback:'Clear task response. Improve Task 1 comparisons.',assessment:gradedAssessment}});
 assert.equal(graded.status,200);
+assert.deepEqual((await call('get','/mine')).data.summary,{submitted:1,reviewed:1,assessed:1,average:7,best:7});
 assert.equal(graded.data.review.assessment.task1Band,6.5);
 assert.equal(graded.data.review.assessment.task2Band,7);
 assert.equal(graded.data.review.assessment.overallBand,7);
