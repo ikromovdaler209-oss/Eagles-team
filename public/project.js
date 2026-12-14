@@ -1243,7 +1243,17 @@ let task1 = [
     "The bar chart above shows the number of students enrolled in different subjects at a university in 2010 and 2020. Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",
     "The table above shows the results of a survey about the most popular types of holiday among people in different age groups. Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",
     "The diagram above shows the process of making cheese from milk. Summarise the information by selecting and reporting the main stages, and make comparisons where relevant.",
-    "The line graph above shows the number of cars sold in a country from 2010 to 2020, divided by type. Summarise the information by selecting and reporting the main features, and make comparisons where relevant."
+    "The line graph above shows the number of cars sold in a country from 2010 to 2020, divided by type. Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",
+    "The chart below shows information about the consumers of water in Australia in 2004. The second chart gives details of residential water use in Australia in the same year.",
+    "The chart below shows the number of films produced by five countries in three years.",
+    "The chart shows the percentage of household expenditure on goods and services in a country from 1995 to 2005.",
+    "The chart below compares the percentages of households of different sizes in the UK in 1981 and 2001.",
+    "The plan below shows a student room for two people and a student room for one person at an Australian university.",
+    "The table provides information about the annual salaries in five employment sectors in Australia in 2006.",
+    "The table below shows the top five methods that experts and the general public believe will help reduce global warming.",
+    "The graph below shows the sales of 5 types of items in four different seasons in a US department store in 2011.",
+    "The table shows the number of universities ranked in the world's top 200 in three subjects across five countries in 2011.",
+    "The process of producing drinking water by solar power powdered pump and filter."
 ];
 
 //Part 1 images
@@ -1263,7 +1273,17 @@ let images1 = [
     "part-1/12.png",
     "part-1/13.png",
     "part-1/14.png",
-    "part-1/15.png"
+    "part-1/15.png",
+    "part-1/16.png",
+    "part-1/17.png",
+    "part-1/18.png",
+    "part-1/19.png",
+    "part-1/20.png",
+    "part-1/21.png",
+    "part-1/22.png",
+    "part-1/23.png",
+    "part-1/24.png",
+    "part-1/25.png"
 ];
 
 //Part 2
@@ -1282,7 +1302,17 @@ let task2 = [
     "More people are moving from rural areas to cities. What problems does this cause, and what solutions can you suggest?",
     "Many employees work longer hours than in the past. Why is this happening, and what effects does it have?",
     "Some people believe that young people should be required to do unpaid community work. To what extent do you agree or disagree?",
-    "Artificial intelligence will replace many human jobs in the future. Do the advantages outweigh the disadvantages?"
+    "Artificial intelligence will replace many human jobs in the future. Do the advantages outweigh the disadvantages?",
+    "Social media enables people to keep in touch with each other and learn about news events. Do the advantages outweigh the disadvantages?",
+    "Some people think that technological development decreases crime, while others believe it actually encourages crime. Discuss both views and give your opinion.",
+    "Some people say that reading newspapers and watching TV news is a waste of time because the news has no direct connection with people’s lives. To what extent do you agree or disagree?",
+    "In some countries, it is difficult for family members and friends to spend enough time with elderly people to look after them. What do you think is the cause of this problem? What can we do about this problem?",
+    "As transport and accommodation problems are increasing in many cities, some governments are encouraging businesses to move to rural areas.  Do you think the advantages outweigh the disadvantages?",
+    "Some people think that young people should be required to receive full-time education until they are at least 18 years old. To what extent do you agree or disagree?",
+    "Nowadays, more and more people want to get things done instantly (services, information, and tasks). Why is this? Do you think this is a positive or negative development?",
+    "Young people are often influenced in their behaviour by others in the same age group. Some argue that peer pressure is important, while others believe that it has significant disadvantages. Do the disadvantages of peer pressure outweigh the advantages?",
+    "Some people think that young people should follow the traditions of their society, while others think that young people should be free to behave as individuals. Discuss both views and give your opinion.",
+    "People who decide on a career path early in their lives and stick to it are more likely to have a satisfying working life than those who change jobs frequently. To what extent do you agree or disagree?"
 ];
 
 
