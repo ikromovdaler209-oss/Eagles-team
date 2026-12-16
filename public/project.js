@@ -1253,7 +1253,17 @@ let task1 = [
     "The table below shows the top five methods that experts and the general public believe will help reduce global warming.",
     "The graph below shows the sales of 5 types of items in four different seasons in a US department store in 2011.",
     "The table shows the number of universities ranked in the world's top 200 in three subjects across five countries in 2011.",
-    "The process of producing drinking water by solar power powdered pump and filter."
+    "The process of producing drinking water by solar power powdered pump and filter.",
+    "The line graph shows the percentage of women aged 15–64 who were employed between 2003 and 2009.",
+    "The chart below shows the aid from six developed countries to developing countries from 2008 to 2010.",
+    "The table below gives information about students studying in six departments in an Australian university in 2011.",
+    "The chart shows the percentage of household expenditure on goods and services in a country from 1995 to 2005.",
+    "The table below shows the results of a 2008 survey on undergraduate and postgraduate students’ satisfaction with three university facilities in the UK.",
+    "The chart below gives information about the growth of the urban population in certain parts of the world, including predictions for the future.",
+    "The maps below show changes to the ground floor plan of a university department between 1980 and 2010.",
+    "The graph below gives information about the price of bananas in four countries between 1994 and 2004.",
+    "The table shows the number of employees and factories producing silk in England and Wales between 1851 and 1901.",
+    "The graph below gives information about sugar production and consumption in India from 2001 to 2011."
 ];
 
 //Part 1 images
@@ -1283,7 +1293,17 @@ let images1 = [
     "part-1/22.png",
     "part-1/23.png",
     "part-1/24.png",
-    "part-1/25.png"
+    "part-1/25.png",
+    "part-1/26.png",
+    "part-1/27.png",
+    "part-1/28.png",
+    "part-1/29.png",
+    "part-1/30.png",
+    "part-1/31.png",
+    "part-1/32.png",
+    "part-1/33.png",
+    "part-1/34.png",
+    "part-1/35.png"
 ];
 
 //Part 2
@@ -1312,7 +1332,17 @@ let task2 = [
     "Nowadays, more and more people want to get things done instantly (services, information, and tasks). Why is this? Do you think this is a positive or negative development?",
     "Young people are often influenced in their behaviour by others in the same age group. Some argue that peer pressure is important, while others believe that it has significant disadvantages. Do the disadvantages of peer pressure outweigh the advantages?",
     "Some people think that young people should follow the traditions of their society, while others think that young people should be free to behave as individuals. Discuss both views and give your opinion.",
-    "People who decide on a career path early in their lives and stick to it are more likely to have a satisfying working life than those who change jobs frequently. To what extent do you agree or disagree?"
+    "People who decide on a career path early in their lives and stick to it are more likely to have a satisfying working life than those who change jobs frequently. To what extent do you agree or disagree?",
+    "The tendency of news reporters in the media to focus more on problems and emergencies than on positive developments is harmful to individuals and society as a whole. To what extent do you agree or disagree?",
+    "Competitiveness is a positive quality for people in most societies. How does competitiveness affect individuals? Is it a positive or negative trend?",
+    "The best way to understand other cultures is to work for a multinational organisation. To what extent do you agree or disagree?",
+    "Some students choose to work or travel after leaving school and before going to university. Many people, however, say that work experience is more useful in adult life than travelling. To what extent do you agree or disagree?",
+    "Nowadays, more and more people want to get things done instantly (services, information, and tasks). Why is this? Do you think this is a positive or negative development?",
+    "Some people think that instead of preventing climate change, we need to find a way to live with it. To what extent do you agree or disagree?",
+    "Some people think that climate change could have a negative effect on business. Other people think that climate change could create more business opportunities. Discuss both views and give your own opinion.",
+    "Some people think that adults should learn practical skills, such as computer skills, by themselves. Others believe that it is better for them to learn with a teacher in the classroom. Discuss both views and give your own opinion.",
+    "Caring for children is the most important job in any society. Because of this, all mothers and fathers should be encouraged to take childcare training courses. To what extent do you agree or disagree?",
+    "Some people think that schools should stop teaching students using books because students find them boring and believe that children can learn from films, TV, video games, and computers instead. To what extent do you agree or disagree?"
 ];
 
 
